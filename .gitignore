@@ -2,10 +2,13 @@
 *.csv
 *.pdf
 *.png
+*.xlsx
+*.pptx
+*.docx
 .*
 z_Literatur/
-nico/
 
+nico/
 agent/agent/
 agent/keys.txt
 agent/.env
