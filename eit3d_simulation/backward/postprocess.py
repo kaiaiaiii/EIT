@@ -12,6 +12,12 @@ def maxwell_gas_fraction(sigma, sigma_water):
     return np.clip(a, 0.0, 1.0)
 
 
+def maxwell_conductivity(alpha, sigma_water):
+    """Inverse of maxwell_gas_fraction: mixture conductivity for gas fraction alpha."""
+    alpha = np.clip(alpha, 0.0, 1.0)
+    return sigma_water * 2 * (1 - alpha) / (2 + alpha)
+
+
 def layer_profile(grid, values):
     """Volume-weighted mean per axial layer."""
     v = (values * grid.volume).reshape(grid.nl, grid.nt).sum(axis=1)

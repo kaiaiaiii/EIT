@@ -10,12 +10,15 @@ Pipeline
     2. forward: fine mesh, water + bubbles -> noisy reference/object data  forward/
     3. backward: coarser FEM mesh (different from 2, no inverse crime),
        Jacobian by adjoint method, one-step or iterative Gauss-Newton     backward/
+       or: trained 3D TSS-ConvNet (voltages -> voxel gas fraction)       learned/ (train_tss.py)
     4. gas fraction (Maxwell), metrics, figure, optional VTK              backward/postprocess.py, viz/
 
 Examples
     python run_eit3d.py --diameter 124 --pattern 64N
     python run_eit3d.py --diameter 100 --pattern 64NC --method gn --iter 4
     python run_eit3d.py --pattern "adjacent+axial" --measurement adjacent
+    python run_eit3d.py --pattern 64N3D --method gn                  # 3D excitation (cross-ring pairs)
+    python run_eit3d.py --pattern 64N3D --method tss --checkpoint runs/tss_64N3D/best.pt
     python run_eit3d.py --pattern my_pattern.csv --bubbles "20,0,0,10; -25,10,62,8"
     python run_eit3d.py --data measured.npz        # reconstruct externally supplied v_ref/v_obj
 """
@@ -45,7 +48,8 @@ def parse_args():
     g.add_argument("--diameter", type=float, default=124.0, help="inner pipe diameter [mm]")
     g.add_argument("--pattern", default="64N",
                    help="excitation pattern: 64N, 64NC, adjacent, opposite, dist<k>, 'mid=dist2,top=dist1', "
-                        "axial, combinations with '+', or a CSV file with pairs A,B")
+                        "3D: axial, skew<deg>, through[<deg>], <ringA>-<ringB>@<deg>, trig<K>, presets 64N3D, "
+                        "64NC3D; combine with '+'; or a CSV file (see core/patterns.py)")
     g.add_argument("--measurement", default="single", choices=["single", "adjacent"])
     g.add_argument("--drive-rings", default="mid,top,bottom", help="rings allowed to inject current")
     g.add_argument("--length", type=float, default=310.0, help="simulated pipe section [mm]")
@@ -66,7 +70,8 @@ def parse_args():
     g.add_argument("--fwd-mesh", default="forward", choices=list(MESH_PRESETS))
 
     g = ap.add_argument_group("reconstruction")
-    g.add_argument("--method", default="onestep", choices=["onestep", "gn"])
+    g.add_argument("--method", default="onestep", choices=["onestep", "gn", "tss"])
+    g.add_argument("--checkpoint", help="TSS-ConvNet checkpoint (train_tss.py) for --method tss")
     g.add_argument("--prior", default="laplace", choices=["noser", "tikhonov", "laplace"])
     g.add_argument("--lam", type=float, default=0.03, help="regularisation parameter")
     g.add_argument("--iter", type=int, default=4, help="Gauss-Newton iterations")
@@ -94,8 +99,8 @@ def main():
     prot = Protocol.build(el, a.pattern, a.measurement, cfg.current)
     print(f"Sensor: D = {a.diameter:.0f} mm, {el.n} electrodes "
           + ", ".join(f"{r.name}: {r.n_electrodes} @ z={r.z*1e3:+.0f} mm" for r in el.rings))
-    print(f"Protocol: pattern '{a.pattern}' -> {len(prot.exc)} channels, measurement '{a.measurement}', "
-          f"{prot.n_data} data values")
+    print(f"Protocol: pattern '{a.pattern}' -> {prot.n_exc} channels, measurement '{a.measurement}', "
+          f"{prot.n_data} data values\n{prot.describe()}")
 
     # ---------------- forward problem / data ----------------
     rng = np.random.default_rng(a.seed)
@@ -128,12 +133,26 @@ def main():
 
     # ---------------- inverse problem ----------------
     t = time.time()
-    inv_mesh = Mesh(el, cfg.length, MESH_PRESETS[a.inv_mesh])
     grid = ParamGrid(cfg.radius, zr, GridSpec(dz=a.voxel_dz * 1e-3))
-    model = InverseModel(inv_mesh, grid, prot, cfg.sigma_water, cfg.z_contact)
-    print(f"Inverse mesh: {inv_mesh.summary()}")
     print(f"Parameters: {grid.n} ({grid.nt} triangles x {grid.nl} layers, "
           f"z = {grid.z_edges[0]*1e3:+.0f} ... {grid.z_edges[-1]*1e3:+.0f} mm)")
+    vox = None
+    if a.method == "tss":
+        res, vox = reconstruct_tss(a, cfg, prot, meas, grid)
+        if fwd_mesh is not None:
+            true_vox = vox["grid"].gas_fraction(bubbles)
+            w = vox["grid"].inside().ravel()
+            p, q = vox["gas"].ravel(), true_vox.ravel()
+            pm, qm = p - (w @ p) / w.sum(), q - (w @ q) / w.sum()
+            print(f"Voxel level ({vox['grid'].shape}): correlation {(w*pm) @ qm / np.sqrt((w*pm) @ pm * ((w*qm) @ qm)):.2f}, "
+                  f"gas volume {(w @ p) * vox['grid'].voxel_volume*1e6:.1f} cm^3 "
+                  f"(true {(w @ q) * vox['grid'].voxel_volume*1e6:.1f})")
+        _report_and_save(a, cfg, el, prot, grid, bubbles, meas, fwd_mesh, res, None, None, vox, out, t0)
+        return
+
+    inv_mesh = Mesh(el, cfg.length, MESH_PRESETS[a.inv_mesh])
+    model = InverseModel(inv_mesh, grid, prot, cfg.sigma_water, cfg.z_contact)
+    print(f"Inverse mesh: {inv_mesh.summary()}")
     V0, J = model.reference()
     print(f"Jacobian {J.shape} in {time.time()-t:.1f} s; model vs. data reference mismatch "
           f"{np.linalg.norm(V0-meas.v_ref)/np.linalg.norm(meas.v_ref)*100:.2f} %")
@@ -155,7 +174,30 @@ def main():
                            bounds=(1e-3 * cfg.sigma_water, None if a.no_bound else cfg.sigma_water))
     print(f"Reconstruction ({a.method}, prior {a.prior}, lambda {a.lam}) in {time.time()-t:.1f} s, "
           f"rel. data residual {res.history[-1][1]:.3f}")
+    _report_and_save(a, cfg, el, prot, grid, bubbles, meas, fwd_mesh, res, inv_mesh, model, None, out, t0)
 
+
+def reconstruct_tss(a, cfg, prot, meas, grid):
+    """Learned reconstruction: voxel gas fraction -> prism parameters (Maxwell) for common metrics/plots."""
+    from backward.postprocess import maxwell_conductivity
+    from backward.solvers import Result
+    from learned.infer import TSSReconstructor
+    if not a.checkpoint:
+        raise SystemExit("--method tss needs --checkpoint (train one with make_dataset.py + train_tss.py)")
+    t = time.time()
+    rec = TSSReconstructor.load(a.checkpoint)
+    rec.check_protocol(prot)
+    gas_vox = rec(meas.v_ref, meas.v_obj, prot.mask)
+    gas_p = rec.grid.to_params(gas_vox, grid)
+    sigma = maxwell_conductivity(gas_p, cfg.sigma_water)
+    print(f"TSS-ConvNet ({a.checkpoint}, epoch {rec.ckpt.get('epoch')}, trained on '{rec.ckpt['train_mesh']}' "
+          f"mesh) in {time.time()-t:.2f} s")
+    vox = dict(grid=rec.grid, gas=gas_vox,
+               rel=maxwell_conductivity(gas_vox, cfg.sigma_water) / cfg.sigma_water - 1.0)
+    return Result(sigma, sigma - cfg.sigma_water, [(1, np.nan, np.nan)]), vox
+
+
+def _report_and_save(a, cfg, el, prot, grid, bubbles, meas, fwd_mesh, res, inv_mesh, model, vox, out, t0):
     # ---------------- evaluation & output ----------------
     est_gas = maxwell_gas_fraction(np.maximum(res.sigma, 1e-12), cfg.sigma_water)
     if fwd_mesh is not None:
@@ -174,14 +216,19 @@ def main():
     else:
         true_gas = np.zeros(grid.n)
 
+    extra = dict(gas_voxels=vox["gas"], voxel_z=vox["grid"].axes()[2], voxel_xy=vox["grid"].axes()[0]) if vox else {}
     np.savez(out / "reconstruction.npz", sigma=res.sigma, dsigma=res.dsigma, gas=est_gas, true_gas=true_gas,
-             centroid=grid.centroid, volume=grid.volume, z_edges=grid.z_edges, exc=prot.exc)
+             centroid=grid.centroid, volume=grid.volume, z_edges=grid.z_edges, exc=prot.exc, I=prot.I, **extra)
     from viz.plots import export_vtk, plot_results
-    title = (f"3D EIT, pipe Ø {a.diameter:.0f} mm, pattern {a.pattern} ({len(prot.exc)} ch.), "
-             f"{a.method} / {a.prior} λ={a.lam}, SNR {a.snr:.0f} dB")
-    plot_results(cfg, el, grid, bubbles, res, true_gas, est_gas, meas, title, out / "result.png", a.show)
+    how = "TSS-ConvNet" if a.method == "tss" else f"{a.method} / {a.prior} λ={a.lam}"
+    title = (f"3D EIT, pipe Ø {a.diameter:.0f} mm, pattern {a.pattern} ({prot.n_exc} ch.), "
+             f"{how}, SNR {a.snr:.0f} dB")
+    plot_results(cfg, el, grid, bubbles, res, true_gas, est_gas, meas, title, out / "result.png", a.show,
+                 voxels=(vox["grid"], vox["rel"]) if vox else None)
     print(f"Figure: {out / 'result.png'}")
-    if a.vtk:
+    if a.vtk and inv_mesh is None:
+        print("VTK export of the voxel result: use gas_voxels in reconstruction.npz")
+    elif a.vtk:
         export_vtk(str(out / "reconstruction.vtu"), inv_mesh,
                    {"sigma": model.element_sigma(res.sigma),
                     "gas_fraction": maxwell_gas_fraction(model.element_sigma(res.sigma), cfg.sigma_water)})

@@ -1,0 +1,18 @@
+unet: 1.40 M parameters | train 4750, val 250 | voxels (32, 32, 32) (3.9 x 3.9 x 5.8 mm) | 64 symmetries | x_scale 0.0713
+epoch   1/16  train MSE 2.99e-03  val MSE 1.76e-03  RE 0.667  CC 0.755  lr 1.0e-03  874 s *
+epoch   2/16  train MSE 1.68e-03  val MSE 1.43e-03  RE 0.592  CC 0.795  lr 1.0e-03  872 s *
+epoch   3/16  train MSE 1.37e-03  val MSE 1.30e-03  RE 0.546  CC 0.805  lr 1.0e-03  877 s *
+epoch   4/16  train MSE 1.24e-03  val MSE 1.20e-03  RE 0.519  CC 0.821  lr 9.9e-04  939 s *
+epoch   5/16  train MSE 1.15e-03  val MSE 1.09e-03  RE 0.495  CC 0.834  lr 9.4e-04  935 s *
+epoch   6/16  train MSE 1.08e-03  val MSE 1.04e-03  RE 0.475  CC 0.838  lr 8.8e-04  897 s *
+epoch   7/16  train MSE 1.02e-03  val MSE 9.95e-04  RE 0.461  CC 0.849  lr 7.9e-04  897 s *
+epoch   8/16  train MSE 9.66e-04  val MSE 9.45e-04  RE 0.452  CC 0.855  lr 6.8e-04  1102 s *
+epoch   9/16  train MSE 9.45e-04  val MSE 9.89e-04  RE 0.454  CC 0.846  lr 5.7e-04  1052 s
+epoch  10/16  train MSE 9.03e-04  val MSE 9.10e-04  RE 0.437  CC 0.857  lr 4.5e-04  929 s *
+epoch  11/16  train MSE 8.71e-04  val MSE 8.63e-04  RE 0.422  CC 0.866  lr 3.3e-04  904 s *
+epoch  12/16  train MSE 8.26e-04  val MSE 8.42e-04  RE 0.416  CC 0.866  lr 2.2e-04  1567 s *
+epoch  13/16  train MSE 8.00e-04  val MSE 8.48e-04  RE 0.419  CC 0.869  lr 1.3e-04  1024 s
+epoch  14/16  train MSE 7.81e-04  val MSE 8.15e-04  RE 0.406  CC 0.872  lr 6.4e-05  758 s *
+epoch  15/16  train MSE 7.79e-04  val MSE 8.06e-04  RE 0.404  CC 0.873  lr 1.9e-05  764 s *
+epoch  16/16  train MSE 7.52e-04  val MSE 8.02e-04  RE 0.402  CC 0.873  lr 1.2e-06  748 s *
+best val MSE 8.017e-04 -> runs/unet/best.pt

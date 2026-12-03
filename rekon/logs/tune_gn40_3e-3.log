@@ -1,0 +1,11 @@
+one-step Tikhonov
+  lam   3e-05  MSE 1.329e-01  CC 0.049
+  lam   1e-04  MSE 5.183e-02  CC 0.087
+  lam   3e-04  MSE 1.839e-02  CC 0.146
+  lam   1e-03  MSE 7.282e-03  CC 0.222
+  lam   3e-03  MSE 4.676e-03  CC 0.275
+  lam   1e-02  MSE 3.958e-03  CC 0.307
+  lam   3e-02  MSE 3.889e-03  CC 0.308
+  lam   1e-01  MSE 3.989e-03  CC 0.286
+Gauss-Newton Tikhonov (4 it.)
+  lam   3e-03  MSE 2.593e-03  CC 0.159  82.0 s/sample

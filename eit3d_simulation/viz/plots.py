@@ -6,6 +6,8 @@ Figure (2 x 4):
     three horizontal slices through the largest bubbles | vertical slice through the axis
 Colour: relative conductivity change ds/sigma_water on a diverging map
 (blue = lower conductivity = gas, grey = no change, orange = higher conductivity).
+For the TSS-ConvNet (voxels=(VoxelGrid, rel)) the slices and the 3D view show the full-resolution
+voxel output; the axial profile is computed on the prism grid for all methods (comparable).
 """
 import numpy as np
 
@@ -47,7 +49,8 @@ def _spheres(ax, bubbles, alpha, wire):
             ax.plot_surface(X, Y, Z, color=BLUE, alpha=alpha, linewidth=0)
 
 
-def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title, out_png, show=False):
+def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title, out_png, show=False,
+                 voxels=None):
     import matplotlib
     if not show:
         matplotlib.use("Agg")
@@ -56,7 +59,15 @@ def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title,
 
     R = cfg.radius
     rel = result.dsigma / cfg.sigma_water
-    vmax = max(np.abs(rel).max(), 1e-12)
+    if voxels is not None:
+        vg, vrel = voxels
+        sample = lambda pts: vg.sample(vrel, pts)                     # noqa: E731
+        cen, crel = vg.centers().reshape(-1, 3), vrel.ravel()
+        vmax = max(np.abs(vrel).max(), 1e-12)
+    else:
+        sample = lambda pts: _sample(grid, rel, pts)                  # noqa: E731
+        cen, crel = grid.centroid, rel
+        vmax = max(np.abs(rel).max(), 1e-12)
     norm = TwoSlopeNorm(0.0, -vmax, vmax)
     cmap = _cmap()
     z0, z1 = grid.z_edges[0], grid.z_edges[-1]
@@ -70,9 +81,10 @@ def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title,
 
     ax = fig.add_subplot(2, 4, 2, projection="3d")
     _cylinder(ax, R, z0, z1, el); _spheres(ax, bubbles, 0.3, wire=True)
-    sel = rel < -0.35 * vmax
-    c = grid.centroid[sel] * 1e3
-    sc = ax.scatter(c[:, 0], c[:, 1], c[:, 2], c=rel[sel], cmap=cmap, norm=norm, s=22, alpha=0.85, depthshade=False)
+    sel = crel < -0.35 * vmax
+    c = cen[sel] * 1e3
+    sc = ax.scatter(c[:, 0], c[:, 1], c[:, 2], c=crel[sel], cmap=cmap, norm=norm, s=22 if voxels is None else 6,
+                    alpha=0.85, depthshade=False)
     fig.colorbar(sc, ax=ax, shrink=0.55, pad=0.12, label="Δσ / σ_water")
     ax.set_title("Reconstruction: cells with Δσ < −35 % of max\n(wireframe = true bubbles)", fontsize=10)
 
@@ -106,7 +118,7 @@ def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title,
     for i, z in enumerate(zs):
         ax = fig.add_subplot(2, 4, 5 + i)
         pts = np.column_stack([X.ravel(), Y.ravel(), np.full(X.size, z)])
-        img = _sample(grid, rel, pts).reshape(n, n)
+        img = sample(pts).reshape(n, n)
         img[np.hypot(X, Y) > R] = np.nan
         im = ax.imshow(img, origin="lower", extent=(-R * 1e3, R * 1e3, -R * 1e3, R * 1e3), cmap=cmap, norm=norm)
         ax.plot(R * np.cos(a) * 1e3, R * np.sin(a) * 1e3, "k", lw=1)
@@ -126,7 +138,7 @@ def plot_results(cfg, el, grid, bubbles, result, true_gas, est_gas, meas, title,
     zz = np.linspace(z0, z1, 161)
     S, Z = np.meshgrid(s, zz)
     pts = np.column_stack([S.ravel() * np.cos(phi), S.ravel() * np.sin(phi), Z.ravel()])
-    img = _sample(grid, rel, pts).reshape(S.shape)
+    img = sample(pts).reshape(S.shape)
     ax.imshow(img, origin="lower", extent=(-R * 1e3, R * 1e3, z0 * 1e3, z1 * 1e3), cmap=cmap, norm=norm, aspect="equal")
     d = np.array([np.cos(phi), np.sin(phi), 0.0])
     for b in bubbles:

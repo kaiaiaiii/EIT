@@ -29,8 +29,8 @@ class Measurement:
         return self.v_obj - self.v_ref
 
     def save(self, path, protocol: Protocol):
-        np.savez(path, v_ref=self.v_ref, v_obj=self.v_obj, exc=protocol.exc, mask=protocol.mask,
-                 measurement=protocol.measurement, noise_std=self.noise_std)
+        np.savez(path, v_ref=self.v_ref, v_obj=self.v_obj, exc=protocol.exc, I=protocol.I, mask=protocol.mask,
+                 pattern=protocol.pattern, measurement=protocol.measurement, noise_std=self.noise_std)
 
 
 def simulate(mesh: Mesh, protocol: Protocol, bubbles, sigma_water, sigma_gas, z_contact,
