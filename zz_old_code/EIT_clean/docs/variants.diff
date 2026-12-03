@@ -1,0 +1,1996 @@
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/automated placement/Class_Phantom.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/Class_Phantom.py
+@@ -8,6 +8,9 @@
+ import numpy as np
+ import cv2
+ import matplotlib.pyplot as plt
++import matplotlib.patches as Patch
++import math
++import os
+ 
+ #Unit is in m
+ class Shell():
+@@ -16,121 +19,378 @@
+     
+     def __init__(self,InnerDiameter,Centerpoint):
+         self.InnerDiameter=InnerDiameter
++        #Centerpoint =[x,y,z]
+         self.Centerpoint=Centerpoint
+         #Calculation of the allowed moving Range with a safezone of 4mm
+-        self.AllowedMovingRange=(self.InnerDiameter/2)-0.004
++        self.AllowedMovingRange=(self.InnerDiameter/2)-0.006
++    def __PlotInShell__(self,Phantom,PhantomPlot):
++        #here should the plot happend and be returned
++        #variables
++        PhantomPlot=PhantomPlot
++        #angle
++        drehwinkel=90-Phantom.Drehwinkel
++        print(Phantom.ClassName,Phantom.Drehwinkel)
++        Th=np.deg2rad(drehwinkel)
++        #Koordinaten des Mittelpunkts x+y (z verändert sich normalerweise nie)
++        xm=self.Centerpoint[0]
++        ym=self.Centerpoint[1]
++        x_rob=Phantom.position[0]
++        y_rob=Phantom.position[1]
++        r_inner=self.InnerDiameter/2
++        r=self.AllowedMovingRange
++        #Plotting rotated Ellipse
++        xlin = np.linspace(xm-2*r, xm+2*r, 1000)
++        ylin = np.linspace(ym-1.4*r, ym+1.4*r, 1000)
++        X, Y = np.meshgrid(xlin,ylin)
++        #helper function that will create the different patches
++        def GetPatchEllipsis(a,b,x0,y0):
++            PatchEllipsis=Patch.Ellipse((x0,y0),2*b,2*a, angle=drehwinkel)
++            return PatchEllipsis
++        def GetPatchTriangle(a,x0,y0):
++            #The startposition of the triangle has to be rotated by 90°
++            Th_tri=Th
++            side_length = a
++            #Calculate the x and y coordinates of each corner
++            x1 = x0 + (side_length / 2)
++            y1 = y0 - (side_length / (math.sqrt(3)*2))
++            
++            x2 = x0 - (side_length / 2)
++            y2 = y0 - (side_length / (math.sqrt(3)*2))
++
++            x3 = x0
++            y3 = y0 + (side_length / math.sqrt(3))
++            #rotate the points arround the center
++            x1_rot=(x1-x0)*math.cos(Th_tri)-(y1-y0)*math.sin(Th_tri)+x0
++            y1_rot=(x1-x0)*math.sin(Th_tri)+(y1-y0)*math.cos(Th_tri)+y0
++            
++            x2_rot=(x2-x0)*math.cos(Th_tri)-(y2-y0)*math.sin(Th_tri)+x0
++            y2_rot=(x2-x0)*math.sin(Th_tri)+(y2-y0)*math.cos(Th_tri)+y0
++            
++            x3_rot=(x3-x0)*math.cos(Th_tri)-(y3-y0)*math.sin(Th_tri)+x0
++            y3_rot=(x3-x0)*math.sin(Th_tri)+(y3-y0)*math.cos(Th_tri)+y0
++            #Create a list of the triangles corners
++            Corners_Triangle = [(x1_rot,y1_rot),(x2_rot,y2_rot),(x3_rot,y3_rot)]
++            #Create Patch for Triangle
++            Patch_Triangle=Patch.Polygon(Corners_Triangle)
++            return Patch_Triangle    
++        def GetPatchRectangle(a,b,x0,y0):
++            #The rectangle is drawn from the bottom left corner
++            #get bottom left corner
++            xl=x0-(b/2)
++            yl=y0-(a/2)
++            #rotate arround the centerpoint
++            xl_rot=(xl-x0)*math.cos(Th)-(yl-y0)*math.sin(Th)+x0
++            yl_rot=(xl-x0)*math.sin(Th)+(yl-y0)*math.cos(Th)+y0
++            #rotate with angle
++            PatchRectangle=Patch.Rectangle((xl_rot,yl_rot),b,a, angle=drehwinkel)
++            return PatchRectangle
++        #_______________________________________________________________________________
++        if PhantomPlot==None:
++            plt.clf()
++            newfig=plt.figure()
++            axis = newfig.add_subplot(111)
++            Dish=GetPatchEllipsis(r_inner,r_inner,xm, ym)
++            Dish.fill=False
++            axis.add_patch(Dish)
++            MovingRange=GetPatchEllipsis(r,r,xm, ym)
++            MovingRange.fill=False
++            axis.add_patch(MovingRange)
++            if (Phantom.ClassName=="Ellipsis"):
++                #variables:
++                #short side of the ellipsis in mm
++                a=Phantom.a
++                #long side of the ellipsis in mm
++                b=Phantom.b
++                Ellips=GetPatchEllipsis(a,b,x_rob, y_rob)
++                Ellips.fill=False
++                axis.add_patch(Ellips)
++            elif (Phantom.ClassName=="Triangle"):
++                #variables:
++                #sidelength of the triangle in mm 
++                a=Phantom.a
++                Triangle=GetPatchTriangle(a,x_rob, y_rob)
++                Triangle.fill=False
++                axis.add_patch(Triangle)
++            elif (Phantom.ClassName=="Rectangle"):
++                #variables:
++                #short side of the ellipsis in mm
++                a=Phantom.a
++                #long side of the ellipsis in mm
++                b=Phantom.b
++                Rect=GetPatchRectangle(a,b,x_rob, y_rob)
++                Rect.fill=False
++                axis.add_patch(Rect)
++            axis.set_xlim(xm-2*r, xm+2*r)
++            axis.set_ylim(ym-1.4*r, ym+1.4*r)
++            plt.xlabel("X_rob-axis", fontsize = 15) 
++            plt.ylabel("Y_rob-axis",fontsize = 15)
++            return newfig
++        else :
++            newfig=PhantomPlot
++            axis=plt.gca()
++            if (Phantom.ClassName=="Ellipsis"):
++                #variables:
++                #short side of the ellipsis in mm
++                a=Phantom.a
++                #long side of the ellipsis in mm
++                b=Phantom.b
++                Ellips=GetPatchEllipsis(a,b,x_rob, y_rob)
++                Ellips.fill=False
++                axis.add_patch(Ellips)
++            elif (Phantom.ClassName=="Triangle"):
++                #variables:
++                #sidelength of the triangle in mm 
++                a=Phantom.a
++                Triangle=GetPatchTriangle(a,x_rob, y_rob)
++                Triangle.fill=False
++                axis.add_patch(Triangle)
++            elif (Phantom.ClassName=="Rectangle"):
++                #variables:
++                #short side of the ellipsis in mm
++                a=Phantom.a
++                #long side of the ellipsis in mm
++                b=Phantom.b
++                Rect=GetPatchRectangle(a,b,x_rob, y_rob)
++                Rect.fill=False
++                axis.add_patch(Rect)
++            return newfig
++   #______________________________________________________________ 
+         
+-        
+-        
+-class Phantom():
+-    def __init__(self,a,b,z,rotation,homeposition,rotation_Roboter=[0.0067,-3.141],Drehwinkel=0):
++    def __GetPossibleCenterpoint__(self,Phantom, dtype = "uint8"):
++        #here the erodefunction will be performed and will return a random Centerpoint
++        #variables
++        CurrentImage=Phantom.CurrentImage
++        #maximum and minimum length of the gripper from the robotic arm(the gripper is seen as a rectangle, when the gripper is open)
++        max_length=355
++        min_length=100
++        #distance_between_objects in mm
++        #+0.002m so the phantoms doesnt touch each other
++        dis_bet_obj=0.004
++        #thickness that needs to be added in pixel_coordinates
++        s=int((dis_bet_obj/2)*10000)
++        #radius of the shell in pixel_coordinates
++        r=(int)(self.AllowedMovingRange*10000)
++        #image size
++        img_size=int(r*2)+1
++        #coordinates of the centerpoint
++        xm=self.Centerpoint[0]
++        ym=self.Centerpoint[1]
++        #calculate the angle to be used in the erode function
++        drehwinkel=Phantom.Drehwinkel
++        #Helper functions 
++        #to draw the different shapes:
++        def RotatedEllipsis(a,b,x0,y0):
++            # create image
++            Phantom = np.zeros((img_size,img_size,1), dtype = "uint8")
++            #calculate needed angle:
++            rx1=np.deg2rad(drehwinkel)
++            #new Th, this calculation is important to get the startposition right 
++            Th=np.pi-rx1
++            #drawing in the ellipsis
++            cv2.ellipse(Phantom,(x0,y0),(a,b),np.rad2deg(Th),0,360,(255),-1)
++            return Phantom
++        def RotatedTriangle(a,x0,y0):
++            # create image
++            Phantom = np.zeros((img_size,img_size,1), dtype = "uint8")
++            # Define the center point and side length of the triangle
++            side_length = a
++
++            # Calculate the x and y coordinates of each corner
++            x1 = x0 + (side_length / 2)
++            y1 = y0 - (side_length / (math.sqrt(3)*2))
++
++            x2 = x0 - (side_length / 2)
++            y2 = y0 - (side_length / (math.sqrt(3)*2))
++
++            x3 = x0
++            y3 = y0 + (side_length / math.sqrt(3))
++            #Create a list of the triangle's corners
++            corners = np.array([[(x1, y1), (x2, y2), (x3, y3)]], np.int32)
++            #Draw the triangle on the image
++            cv2.fillPoly(Phantom, corners,(255))
++            #Get the rotation matrix
++            rotation_matrix = cv2.getRotationMatrix2D((x0, y0), drehwinkel-90, 1)
++            #Rotate the image
++            Phantom = cv2.warpAffine(Phantom, rotation_matrix, (Phantom.shape[1], Phantom.shape[0]))
++            #drawing the rectangle for the gripper
++            return Phantom
++        def RotatedRectangle(a,b,x0,y0):
++            # create image
++            Phantom = np.zeros((img_size,img_size,1), dtype = "uint8")
++            #drawing the rectangle 
++            rot_rectangle=((x0,y0),(b,a),90-(drehwinkel))
++            box = cv2.boxPoints(rot_rectangle) 
++            #Convert into integer values
++            box = np.int0(box)
++            cv2.drawContours(Phantom,[box],0,(255),-1)
++            return Phantom
++        #to randomize the position
++        def GenerateRandomPosition(img_erosion,r,xm,ym):
++            lösung=np.argwhere(img_erosion == 255)
++            #zufällige zahl generieren
++            randomnumber=np.random.randint(0,int(len(lösung)))
++            x_pix=int(lösung[randomnumber][1])
++            y_pix=int(lösung[randomnumber][0])
++            #umrechnen in ursprungs koordinaten
++            x_origin=((lösung[randomnumber][1]-(r))/(10000))
++            y_origin=((lösung[randomnumber][0]-(r))/(10000))
++            #umrechnen von den ursprungskoordinaten zu den roboter koordinaten
++            x_rob=x_origin+xm
++            y_rob=y_origin+ym
++            #print new position
++            print("x_origin= ",x_origin,"y_origin= ",y_origin,"x_rob= ",x_rob,"y_rob= ",y_rob,"rotation=",drehwinkel)
++            return x_pix,y_pix,x_rob,y_rob
++        def SetCurrentImage(Dish,Phantom,Erosion,CurrentImage):
++            #image = cv2.resize(Dish, (720, 720))
++            #image = cv2.resize(Phantom, (720, 720))
++            #image = cv2.resize(Erosion, (720, 720))
++            #image = cv2.resize(CurrentImage, (720, 720))
++            #cv2.imshow("Dish.jpg",Dish);
++            #cv2.imshow("Phantom.jpg",Phantom);
++            #cv2.imshow("Erosion.jpg",Erosion)
++            #cv2.imshow("CurrentImage.jpg",CurrentImage)
++            #cv2.waitKey(0)
++            #cv2.destroyAllWindows();
++            #cv2.imwrite("Spielzeug.jpg",cv2.flip(CurrentImage,0))
++            return CurrentImage
++       
++        #_______________________________________________________________________________
++        if (Phantom.ClassName=="Ellipsis"):
++            #variables:
++            #short side of the ellipsis in mm transformed into Pixel (multiplied with 10000)
++            a=int(Phantom.a*10000)
++            #long side of the ellipsis in mm transformed into Pixel (multiplied with 10000)
++            b=int(Phantom.b*10000)
++            if CurrentImage.size!=0:
++                Dish = CurrentImage
++                Phantom = RotatedEllipsis(a+s,b+s,r,r)
++                #drawing in the rectangle for the gripper
++                Mask=RotatedRectangle(max_length,min_length,r,r)
++                Phantom=cv2.bitwise_or(Phantom,Mask)
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                Phantom_Mask=RotatedEllipsis(a, b, x_pix, y_pix)
++                CurrentImage=cv2.bitwise_xor(Dish,Phantom_Mask)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++            else :
++                Dish = np.ones((img_size,img_size,1), dtype = "uint8") 
++                cv2.circle(Dish, (r,r), (r),(255),-1)
++                #exclude the center by a circle with a radius of 4mm
++                cv2.circle(Dish,(r,r),((int)(0.004*10000)),(0),-1)
++                Phantom = RotatedEllipsis(a,b,r,r)
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                Phantom_Mask=RotatedEllipsis(a, b, x_pix, y_pix)
++                CurrentImage=cv2.bitwise_xor(Dish,Phantom_Mask)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++        #_______________________________________________________________________________
++        elif(Phantom.ClassName=="Triangle"):
++            #variables:
++            #sidelength of the triangle in mm transformed into Pixel (multiplied with 10000)
++            a=int(Phantom.a*10000)
++            if CurrentImage.size!=0:
++                Dish = CurrentImage
++                #drawing the triangle
++                Phantom=RotatedTriangle(a+s, r, r)
++                #drawing in the rectangle for the gripper
++                Mask=RotatedRectangle(max_length,min_length,r,r)
++                Phantom=cv2.bitwise_or(Phantom,Mask)
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                Phantom_Mask = RotatedTriangle(a+s, x_pix, y_pix)
++                CurrentImage=cv2.bitwise_xor(Phantom_Mask,Dish)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++            else :
++                Dish = np.ones((img_size,img_size,1), dtype = "uint8") 
++                cv2.circle(Dish, (r,r), (r),(255),-1)
++                #exclude the center by a circle with a radius of 4mm
++                cv2.circle(Dish,(r,r),((int)(0.004*10000)),(0),-1)
++                #drawing the triangle
++                Phantom=RotatedTriangle(a, r, r) 
++                #img[:]=[(255,255,255)]
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                Phantom_Mask = RotatedTriangle(a+s, x_pix, y_pix)
++                CurrentImage=cv2.bitwise_xor(Phantom_Mask,Dish)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++        #_______________________________________________________________________________
++        elif(Phantom.ClassName=="Rectangle"):
++            #variables:
++            #short side of the rectangle in mm transformed into Pixel (multiplied with 10000)
++            a=int(Phantom.a*10000)
++            #long side of the rectangle in mm transformed into Pixel (multiplied with 10000)
++            b=int(Phantom.b*10000)
++            if CurrentImage.size!=0:
++                Dish = CurrentImage
++                Phantom=RotatedRectangle(a+s,b+s,r,r)
++                #drawing in the rectangle for the gripper
++                Mask=RotatedRectangle(max_length,min_length,r,r)
++                Phantom=cv2.bitwise_or(Phantom,Mask)
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                Phantom_Mask = RotatedRectangle(a,b, x_pix, y_pix)
++                CurrentImage=cv2.bitwise_xor(Phantom_Mask,Dish)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++            else :
++                Dish = np.ones((img_size,img_size,1), dtype = "uint8") 
++                cv2.circle(Dish, (r,r), (r),(255),-1)
++                #exclude the center by a circle with a radius of 4mm
++                cv2.circle(Dish,(r,r),((int)(0.004*10000)),(0),-1)
++                Phantom = np.zeros((img_size,img_size, 1), dtype = "uint8") 
++                #drawing rectangle
++                box=RotatedRectangle(a,b,r,r,drehwinkel)
++                cv2.drawContours(Phantom,[box],0,(255),-1)
++                Erosion=cv2.erode(Dish, Phantom)
++                #drawing new image
++                x_pix,y_pix,x_rob,y_rob=GenerateRandomPosition(Erosion,r,xm,ym)
++                #drawing the rectangle(Phantom)
++                box=RotatedRectangle(a,b,x_pix,y_pix,drehwinkel)
++                CurrentImage=cv2.drawContours(Dish,[box],0,(0),-1)
++                CurrentImage=SetCurrentImage(Dish, Phantom, Erosion, CurrentImage)
++                return x_rob,y_rob,CurrentImage
++         
++#Klassen der Phantome          
++class Phantom_Ellipse():
++    def __init__(self,a,b,homeposition,rotation_Roboter=[0.0067,-3.141],Drehwinkel=0):
++        self.ClassName="Ellipsis"
+         #a is the short side of the ellips
+         self.a=a
+         #b is the long side of the elips
+         self.b=b
+-        #z position
+-        self.z=z
+         #rotation of the object
+-        self.rotation=rotation
++        self.rotation=np.deg2rad(0)
+         #rotation for the Roboticarm
+         self.rotation_Roboter=rotation_Roboter
+         #position[x,y] of the object
+         self.position=[0.5,0]
+         self.homeposition=homeposition
+         self.Drehwinkel=Drehwinkel
+-        
+-        
+-        
+-    def getMaxXY(self,Shell):
+-        a=self.a
+-        #längste Breite des Objekts eingeben in mm
+-        b=self.b
+-        #Winkel Thetta
+-        Th=self.rotation+np.pi/2
+-        #Koordinaten des Mittelpunkts x+y (z verändert sich normalerweise nie)
+-        xm=Shell.Centerpoint[0]
+-        ym=Shell.Centerpoint[1]
+-    
+-        #for max x
+-        are=[0,0]
+-        y=-b
+-        while y<=b:
+-            T1x=np.square(a)*np.square(np.sin(Th))+np.square(b)*np.square(np.cos(Th))
+-            T2x=2*((np.square(b)-np.square(a))*np.sin(Th)*np.cos(Th))*y
+-            T3x=(np.square(a)*np.square(np.cos(Th))+np.square(b)*np.square(np.sin(Th)))*np.square(y)-np.square(a)*np.square(b)
+-            x=(-T2x+np.sqrt(np.square(T2x)-4*T1x*T3x))/(2*T1x)
+-            if are[0]<=np.abs(x):
+-                are=[x,y]
+-            y += 0.0005
+-        print(are)
+-    
+-        #for max y
+-        aro=[0,0]
+-        x=-b
+-        while x<=b:
+-            T1y=(np.square(a)*np.square(np.cos(Th))+np.square(b)*np.square(np.sin(Th)))
+-            T2y=2*((np.square(b)-np.square(a))*np.sin(Th)*np.cos(Th))*x
+-            T3y=(np.square(a)*np.square(np.sin(Th))+np.square(b)*np.square(np.cos(Th)))*np.square(x)-np.square(a)*np.square(b)
+-            y=(-T2y+np.sqrt(np.square(T2y)-4*T1y*T3y))/(2*T1y)
+-            if aro[1]<=np.abs(y):
+-                aro=[x,y]
+-            x += 0.0005
+-        print(aro)
+-        
+-        
+-        
+-    def DrawPhantom(self,Shell):
+-        a=self.a
+-        #längste Breite des Objekts eingeben in mm
+-        b=self.b
+-        #Winkel Thetta
+-        Th=np.pi-self.rotation[0]
+-        #Koordinaten des Mittelpunkts x+y (z verändert sich normalerweise nie)
+-        xm=Shell.Centerpoint[0]
+-        ym=Shell.Centerpoint[1]
+-        x=self.position[0]
+-        y=self.position[1]
+-        r=Shell.AllowedMovingRange
+-        #Plotting rotated Ellipse
+-        x1 = np.linspace(xm-2*r, xm+2*r, 1000)
+-        y1 = np.linspace(ym-1.4*r, ym+1.4*r, 1000)
+-        X, Y = np.meshgrid(x1,y1)
+-        T1=(np.square(a)*np.square(np.sin(Th))+np.square(b)*np.square(np.cos(Th)))*np.square(X-x)
+-        T2=2*((np.square(b)-np.square(a))*np.sin(Th)*np.cos(Th))*(Y-y)*(X-x)
+-        T3=(np.square(a)*np.square(np.cos(Th))+np.square(b)*np.square(np.sin(Th)))*np.square(Y-y)
+-        F1 = T1 + T2 +T3 - (np.square(a)*np.square(b))
+-        plt.contour(X,Y,F1,[0])
+-        plt.xlabel("X-axis", fontsize = 15) 
+-        plt.ylabel("Y-axis",fontsize = 15)
+-        #legend='x=',np.round(x,3),'y=',np.round(y,3),'rotation=',self.Drehwinkel
+-        #plt.text(xm-1.75*r, ym+1.2*r, legend, fontsize=20, color='black')
+-        #Plotting circle
+-        X1, Y1 = np.meshgrid(x1,y1)
+-        F2 = np.square(X1-xm) + np.square(Y1-ym) - np.square(r)
+-        plt.contour(X,Y,F2,[0])
+-        F3 = np.square(X1-xm) + np.square(Y1-ym) - np.square((Shell.InnerDiameter/2))
+-        plt.contour(X,Y,F3,[0])
+-        return plt
+-        
+-        
+-    def GetNewPositionEllipse(self,Shell,CurrentImage=np.array([]), dtype = "uint8"):
+-        #kürzeste Breite des Objekts eingeben in mm
+-        a=self.a
+-        #längste Breite des Objekts eingeben in mm
+-        b=self.b
+-        #Koordinaten des Mittelpunkts x+y (z verändert sich normalerweise nie)
+-        xm=Shell.Centerpoint[0]
+-        ym=Shell.Centerpoint[1]
+-        r=(int)(Shell.AllowedMovingRange*10000)
++        self.plot = None
++        self.CurrentImage= None
++    #def __GetCenterpointFromImage__(self,Phantom,CurrentImage):
++        #how do i get the centerpoints from the image
++        #compare two images
++        #object was moved or object stood in place as feedback
++    def GetNewPositionPhantom(self,Shell,CurrentImage=np.array([]), dtype = "uint8"):
++        self.CurrentImage=CurrentImage
+         #zufällige rotation bestimmen (Hier muss ein Kreis in das 2D-Koordinaten-System gezeichnet werden, deswegen wird zur berechnung von ry die kreisfunktion verwendet)
+         drehwinkel=np.round(np.random.uniform(0.5,179.5),3)
+-        drehwinkel=90
++        #drehwinkel=115
+         self.Drehwinkel=drehwinkel
+         #drehwinkel=0
+         rx1=np.deg2rad(drehwinkel)
+         #rx1=0
+         #rotation 
+-        Th=np.pi-rx1
+         ry1=-np.sqrt(np.square(np.pi)-np.square(rx1))
+         self.rotation=[rx1,ry1]
+         #Umwandeln der rotation in Roboterkoordinaten
+@@ -146,125 +406,178 @@
+         self.rotation_Roboter=[np.abs(rxr),ryr*(np.sign(rxr))]
+          #opencv- Computer Vision
+         #genauigkeit acc ==> 1/acc mm genau
+-        if CurrentImage.size!=0:
+-            img1 = CurrentImage
+-            img = np.zeros((int(10000*b)*2,int(10000*b)*2,1), dtype = "uint8") 
+-            #img[:]=[(255,255,255)]
+-            cv2.ellipse(img,(int(10000*b),int(10000*b)),(int(10000*a),int(10000*b)),np.rad2deg(Th),0,360,(255),-1)
+-            img_erosion=cv2.erode(img1, img)
+-            lösung=np.argwhere(img_erosion == 255)
+-            randomnumber=np.random.randint(0,int(len(lösung)))
+-            cv2.ellipse(img1,(lösung[randomnumber][1],lösung[randomnumber][0]),(int(10000*a),int(10000*b)),np.rad2deg(Th),0,360,(0),-1)
+-            CurrentImage=img1
+-            #cv2.imshow("img1",img1);
+-#     cv2.imshow("img1",img);
+-#     cv2.imshow("img_erosion",img_erosion)
+-            #cv2.waitKey(0)
+-            #cv2.destroyAllWindows();
+-            #print(lösung)
+-            #print(randomnumber)
+-            #print(lösung[randomnumber])
+-            #umrechnen von den pixel zu den richtigen koordinaten
+-            x=((lösung[randomnumber][1]-(r))/(10000))+xm
+-            y=((lösung[randomnumber][0]-(r))/(10000))+ym
+-            self.position[0]=x
+-            self.position[1]=y
+-            return x,y,CurrentImage 
+-        else :
+-            img1 = np.ones((1081, 1081,1), dtype = "uint8") 
+-            img = np.zeros((int(10000*b)*2,int(10000*b)*2, 1), dtype = "uint8") 
+-            #img[:]=[(255,255,255)]
+-            cv2.circle(img1, (r,r), (r),(255),-1)
+-            cv2.ellipse(img,(int(10000*b),int(10000*b)),(int(10000*a),int(10000*b)),np.rad2deg(Th),0,360,(255),-1)
+-            img_erosion=cv2.erode(img1, img)
+-            #cv2.imshow("img1",img1);
+-#     cv2.imshow("img1",img);
+-#     cv2.imshow("img_erosion",img_erosion)
+-            #cv2.waitKey(0)
+-            #cv2.destroyAllWindows();
+-            lösung=np.argwhere(img_erosion == 255)
+-            randomnumber=np.random.randint(0,int(len(lösung)))
+-            cv2.ellipse(img1,(lösung[randomnumber][1],lösung[randomnumber][0]),(int(10000*a),int(10000*b)),np.rad2deg(Th),0,360,(0),-1)
+-            CurrentImage=img1
+-            #print(lösung)
+-            #print(randomnumber)
+-            #print(lösung[randomnumber])
+-            #umrechnen von den pixel zu den richtigen koordinaten
+-            x=((lösung[randomnumber][1]-(r))/(10000))+xm
+-            y=((lösung[randomnumber][0]-(r))/(10000))+ym
+-            self.position[0]=x
+-            self.position[1]=y
+-            return x,y,CurrentImage
+-       
+-# =============================================================================
+-# Shell1= Shell(0.116,[0.71,0])
+-# Phantom1= Phantom(0.11,0.23,0.13,[np.deg2rad(44)],[0.745,-0.175])
+-# Phantom2= Phantom(0.07,0.15,0.13,[np.deg2rad(88)],[0.745,-0.175])
+-# #PLT1=Phantom1.DrawPhantom(Shell1)
+-# #PLT1.show()
+-# solution=Phantom1.GetNewPositionEllipse(Shell1)
+-# print("x= ",solution[0],"y= ",solution[1],Phantom1.position)
+-# PLT=Phantom1.DrawPhantom(Shell1)
+-# #PLT1.draw()
+-# print("Hier abe")
+-# solution2 = Phantom2.GetNewPositionEllipse(Shell1,solution[2])
+-# PLT=Phantom2.DrawPhantom(Shell1)
+-# #PLT2.show()
+-# print("x= ",solution2[0],"y= ",solution2[1],Phantom1.position)
+-# #PLT2=Phantom2.DrawPhantom(Shell1,PLT1)
+-# #PLT2.show()
+-# solution3 = Phantom1.GetNewPositionEllipse(Shell1,solution2[2])
+-# PLT=Phantom1.DrawPhantom(Shell1)
+-# print("x= ",solution3[0],"y= ",solution3[1],Phantom1.position)
+-# #PLT1=Phantom1.DrawPhantom(Shell1,PLT2)
+-# #PLT1.show()
+-# solution4 = Phantom2.GetNewPositionEllipse(Shell1,solution3[2])
+-# PLT=Phantom2.DrawPhantom(Shell1), , fontsize=20, color='black')
+-# PLT.show()
+-# print("x= ",solution4[0],"y= ",solution4[1],Phantom1.position)
+-# solution5 = Phantom1.GetNewPositionEllipse(Shell1,solution4[2])
+-# print("x= ",solution5[0],"y= ",solution5[1],Phantom1.position)
+-# cv2.imshow("img1",solution[2]);
+-# cv2.imshow("img1",solution2[2]);
+-# cv2.imshow("img1",solution3[2]);
+-# cv2.imshow("img1",solution4[2]);
+-# cv2.imshow("img1",solution5[2]);
+-# #     cv2.imshow("img_erosion",img_erosion)
+-# cv2.waitKey(0)
+-# cv2.destroyAllWindows();
+-# solution=Phantom1.GetNewPositionEllipse(Shell1)
+-# print("x= ",solution[0],"y= ",solution[1],Phantom1.position)
+-# PLT1=Phantom1.DrawPhantom(Shell1)
+-# #PLT1.draw()
+-# print("Hier abe")
+-# solution2 = Phantom2.GetNewPositionEllipse(Shell1,solution[2])
+-# PLT2=Phantom2.DrawPhantom(Shell1)
+-# PLT2.show()
+-# for i in range(0,5):
+-#     solution=Phantom1.GetNewPositionEllipse(Shell1)
+-#     print("x= ",solution[0],"y= ",solution[1],Phantom1.position)
+-#     PLT1=Phantom1.DrawPhantom(Shell1)
+-#     #PLT1.draw()
+-#     print("Hier abe")
+-#     solution2 = Phantom2.GetNewPositionEllipse(Shell1,solution[2])
+-#     PLT2=Phantom2.DrawPhantom(Shell1)
+-#     PLT2.show()
+-# 
++        x,y,CurrentImage=Shell.__GetPossibleCenterpoint__(self)
++        self.position[0]=x
++        self.position[1]=y
++        self.CurrentImage=CurrentImage
++        #print new position
++        print("x= ",self.position[0],"y= ",self.position[1], self.rotation_Roboter,self.Drehwinkel)
++  
++    def GetNewPlotPhantom(self,Shell,PhantomPlot=None):    
++        plot=Shell.__PlotInShell__(self,PhantomPlot)
++        self.plot=plot          
++class Phantom_Triangle():
++    def __init__(self,a,b,homeposition,rotation_Roboter=[0.0067,-3.141],Drehwinkel=0):
++        self.ClassName="Triangle"
++        #a is the short side of the ellips
++        self.a=a
++        #b is the long side of the elips
++        self.b=b
++        #rotation of the object
++        self.rotation=np.deg2rad(0)
++        #rotation for the Roboticarm
++        self.rotation_Roboter=rotation_Roboter
++        #position[x,y] of the object
++        self.position=[0.5,0]
++        self.homeposition=homeposition
++        self.Drehwinkel=Drehwinkel
++        self.plot = None
++        self.CurrentImage= None
++        
++    def GetNewPositionPhantom(self,Shell,CurrentImage=np.array([]), dtype = "uint8"):
++        self.CurrentImage=CurrentImage
++        #zufällige rotation bestimmen (Hier muss ein Kreis in das 2D-Koordinaten-System gezeichnet werden, deswegen wird zur berechnung von ry die kreisfunktion verwendet)
++        drehwinkel=np.round(np.random.uniform(0.5,179.5),3)
++        #drehwinkel=115
++        self.Drehwinkel=drehwinkel
++        #drehwinkel=0
++        rx1=np.deg2rad(drehwinkel)
++        #rx1=0
++        #rotation 
++        ry1=-np.sqrt(np.square(np.pi)-np.square(rx1))
++        self.rotation=[rx1,ry1]
++        #Umwandeln der rotation in Roboterkoordinaten
++        #startposition
++        rx0 = 0.0067
++        ry0 = -3.141
++        #ausgehen von der startposition wird rx1 und rx2 für den neuen zufälligen Winkel bestimmt
++        t=90-drehwinkel
++        rxx=(t/360)*np.pi
++        rxr=rx0*np.cos(rxx)-ry0*np.sin(rxx)
++        ryr=rx0*np.sin(rxx)+np.cos(rxx)*ry0
++        #rotation 
++        self.rotation_Roboter=[np.abs(rxr),ryr*(np.sign(rxr))]
++         #opencv- Computer Vision
++        #genauigkeit acc ==> 1/acc mm genau
++        x,y,CurrentImage=Shell.__GetPossibleCenterpoint__(self)
++        self.position[0]=x
++        self.position[1]=y
++        self.CurrentImage=CurrentImage
++        #print new position
++        print("x= ",self.position[0],"y= ",self.position[1], self.rotation_Roboter,self.Drehwinkel)
++        
++    def GetNewPlotPhantom(self,Shell,PhantomPlot=None):    
++        plot=Shell.__PlotInShell__(self,PhantomPlot)
++        self.plot=plot
++        
++class Phantom_Rectangle():
++    def __init__(self,a,b,homeposition,rotation_Roboter=[0.0067,-3.141],Drehwinkel=0):
++        self.ClassName="Rectangle"
++        #a is the short side of the rectangle
++        self.a=a
++        #b is the long side of the rectangle
++        self.b=b
++        #rotation of the object
++        self.rotation=np.deg2rad(0)
++        #rotation for the Roboticarm
++        self.rotation_Roboter=rotation_Roboter
++        #position[x,y] of the object
++        self.position=[0.5,0]
++        self.homeposition=homeposition
++        self.Drehwinkel=Drehwinkel
++        self.plot = None
++        self.CurrentImage= None
++        
++    def GetNewPositionPhantom(self,Shell,CurrentImage=np.array([]), dtype = "uint8"):
++        self.CurrentImage=CurrentImage
++        #zufällige rotation bestimmen (Hier muss ein Kreis in das 2D-Koordinaten-System gezeichnet werden, deswegen wird zur berechnung von ry die kreisfunktion verwendet)
++        drehwinkel=np.round(np.random.uniform(0.5,179.5),3)
++        #drehwinkel=115
++        self.Drehwinkel=drehwinkel
++        #drehwinkel=0
++        rx1=np.deg2rad(drehwinkel)
++        #rx1=0
++        #rotation 
++        ry1=-np.sqrt(np.square(np.pi)-np.square(rx1))
++        self.rotation=[rx1,ry1]
++        #Umwandeln der rotation in Roboterkoordinaten
++        #startposition
++        rx0 = 0.0067
++        ry0 = -3.141
++        #ausgehen von der startposition wird rx1 und rx2 für den neuen zufälligen Winkel bestimmt
++        t=90-drehwinkel
++        rxx=(t/360)*np.pi
++        rxr=rx0*np.cos(rxx)-ry0*np.sin(rxx)
++        ryr=rx0*np.sin(rxx)+np.cos(rxx)*ry0
++        #rotation 
++        self.rotation_Roboter=[np.abs(rxr),ryr*(np.sign(rxr))]
++         #opencv- Computer Vision
++        #genauigkeit acc ==> 1/acc mm genau
++        x,y,CurrentImage=Shell.__GetPossibleCenterpoint__(self)
++        self.position[0]=x
++        self.position[1]=y
++        self.CurrentImage=CurrentImage
++        #print new position
++        print("x= ",self.position[0],"y= ",self.position[1], self.rotation_Roboter,self.Drehwinkel)
++#PLaceInShell?
++    def GetNewPlotPhantom(self,Shell,PhantomPlot=None):    
++        plot=Shell.__PlotInShell__(self,PhantomPlot)
++        self.plot=plot
++ 
+ # =============================================================================
+ #%%
+ # #=============================================================================
+-#Shell1= Shell(0.116,[0.7,-0.005])
+-#Phantom1= Phantom(0.11,0.23,0.13,[np.deg2rad(44)],[0.745,-0.175])
+-#Phantom2= Phantom(0.07,0.15,0.13,[np.deg2rad(88)],[0.745,-0.175])
+-#for i in range(0,100):
+-#    Shell1= Shell(0.116,[0.7,-0.005])
+-#    Phantom1= Phantom(0.02,0.02,-0.03,[np.deg2rad(0)],[0.29,0.22])
+-#    Phantom2=Phantom(0.012,0.0302,-0.03,[np.deg2rad(0)],[0.25,0.42])
+-#    solution=Phantom1.GetNewPositionEllipse(Shell1)
+-#    solution2=Phantom2.GetNewPositionEllipse(Shell1,solution[2])
+-#    print("x= ",solution[0],"y= ",solution[1],Phantom1.position, Phantom1.rotation)
+-#    PLT=Phantom1.DrawPhantom(Shell1)
+-#    PLT=Phantom2.DrawPhantom(Shell1)
+-#    PLT.show()
+-# #%%
+-# # =============================================================================
++## =============================================================================
++# Shell1= Shell(0.116,[0.7,-0.005,-0.0267])
++# Station1=[0.303,0.071,0.047]
++# Station2=[0.303,-0.006,0.047]
++# Station3=[0.300,0.136,0.047]
++# #Phantom1
++# Phantom1=Phantom_Ellipse(0.0125,0.02,Station1)
++# #Phantom2
++# Phantom2=Phantom_Ellipse(0.0125,0.02,Station2)
++# #Phantom3
++# Phantom3=Phantom_Ellipse(0.01,0.01,Station3)
++# for i in range(0,1):
++#     Shell1= Shell(0.116,[0.7,-0.005,-0.0267])
++#     Phantom1= Phantom_Ellipse(0.01,0.01,-0.03,[np.deg2rad(0)],[0.29,0.22])
++#     Phantom2=Phantom_Ellipse(0.0125,0.02,-0.03,[np.deg2rad(0)],[0.25,0.42])
++#     Phantom3=Phantom_Triangle(0.02,0.02,-0.03,[np.deg2rad(0)],[0.25,0.42])
++#     Phantom4=Phantom_Ellipse(0.0125,0.02,-0.03,[np.deg2rad(0)],[0.25,0.42])
++#     attempts=0
++#     while attempts<10:
++#         try:
++#             Phantom1.GetNewPositionPhantom(Shell1)
++#             Phantom2.GetNewPositionPhantom(Shell1,Phantom1.CurrentImage)
++#             #Phantom3.GetNewPositionPhantom(Shell1,Phantom2.CurrentImage)
++#             #Phantom4.GetNewPositionPhantom(Shell1,Phantom3.CurrentImage)
++#             break
++#         except:
++#             attempts+=1
++#             print("Failed to find a position trying again!")
++#             if attempts==10:
++#                 print("No possible position found!") 
++#     Phantom1.GetNewPlotPhantom(Shell1)
++#     Phantom2.GetNewPlotPhantom(Shell1,Phantom1.plot)
++#     #Phantom3.GetNewPlotPhantom(Shell1,Phantom2.plot)
++#     #Phantom4.GetNewPlotPhantom(Shell1,Phantom3.plot)
++#     Phantoms=[]
++#     #Phantom1
++#     Phantoms.append(Phantom1)
++#     #Phantom2
++#     Phantoms.append(Phantom2)
++#     #Phantom3
++#     Phantoms.append(Phantom3)
++#     ###
++#     coordinate_file = os.path.join(os.getcwd(), "coordinates_{:04d}".format(attempts))
++#     coordinates=[]
++#     for l in range (0,len(Phantoms)):
++#         txt="Phantom",l,"Class=",Phantoms[l].ClassName,"x_rob=",Phantoms[l].position[0]," y_rob=",Phantoms[l].position[1]," x_origin",Phantoms[l].position[0]-Shell1.Centerpoint[0]," y_origin",Phantoms[l].position[1]-Shell1.Centerpoint[1],"rotation angle=",Phantoms[l].Drehwinkel,"\n"
++#         coordinates.append(txt)
++#     with open(coordinate_file, 'w') as f:
++#           for i in range (0,len(coordinates)):
++#               f.write(str(coordinates[i]))    
++#     plt.show(Phantom4.plot)
++#     Phantom1.plot.savefig("Figure.jpg", bbox_inches='tight')
++# ## =============================================================================
++ --- audit/extracted/Nur Code/EIT_aus_nishome_mss/Demo_UR5/GripKit.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/GripKit.py
+@@ -23,7 +23,7 @@
+ FAIL_BIT = 6   #
+ 
+ #timeout for wait_for_completion
+-timeout = 5   #sec.
++timeout = 10   #sec.
+ 
+ class Error(Exception):
+   #Base class for exceptions in GripKit module
+@@ -107,6 +107,8 @@
+       self.release()
+     
+     self.IsClosed = ReturnValue
++    if (self.IsClosed == False): # selbst ergänzt (VN)
++        input("Gegenstand verloren") # selbst ergänzt (VN)
+     self.IsOpen = not ReturnValue
+     return self.IsClosed
+     
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/Codes/Messung_Test1.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/Messung_Test1.py
+@@ -116,7 +116,7 @@
+     
+     sw.clear()              # clear buffer
+     sw.select(GND, swap_electrode(E1) )      # connect GND to E1
+-    sw.select(VOL, swap_electrode(E2) )      # connect current source to E2
++    sw.select(CUR, swap_electrode(E2) )      # connect current source to E2
+     sw.select(DMM, swap_electrode(E2) )      # 
+     sw.update()             # update relais
+     
+@@ -126,7 +126,8 @@
+     
+ time.sleep(0.2)
+ sw.clear()          # fast reset: do not connect GND to eliminate current flow
+-sw.select(VOL, 15)
++for i in range (32):
++    sw.select(VOL, i)
+ sw.update()
+ 
+ while not logic.is_processing_complete():
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/automated placement/RoboticArm.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/RoboticArm.py
+@@ -2,6 +2,8 @@
+ import UR3 #Roboter
+ import GripKit #Greifer
+ import numpy as np
++import matplotlib.pyplot as plt
++import matplotlib as mpl
+ import Class_Phantom as cp
+ 
+ # setup communication interface
+@@ -26,7 +28,7 @@
+ robot.set_linear_accel(0.05)
+ 
+ # setup gripper
+-gripper.configure(ReleaseLimit = 50, NoPartLimit = 20., SetForce = 50)
++gripper.configure(ReleaseLimit = 30, NoPartLimit = 20., SetForce = 50)
+ # Grundorientierung
+ rx = 0.0067
+ ry = -3.141
+@@ -41,101 +43,194 @@
+ def go_home():
+     #zurück in home position
+     print("Fahre in Ausgangsposition")
+-    robot.goto([0.5, 0, 0.17,rx, ry, rz])
++    robot.goto([0.5, 0, 0.2,rx, ry, rz])
+ def kreis_holen(Phantom):
+-    print("Objekt wird geholt")
++    print("Phantom wird geholt")
+     #zu Teilposition fahren
+     robot.goto([Phantom.homeposition[0], Phantom.homeposition[1],0.15,rx, ry, rz])
+-    #runterfahren zu Teil
+-    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], 0.0469,rx,ry, rz])
++    #runterfahren zum Phantom
++    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], Phantom.homeposition[2],rx,ry, rz])
+     #greifen an markierter Position
+     gripper.grip()
++    #zu Teilposition fahren
++    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1],0.15,rx, ry, rz])
++    #zurück in home position
++    go_home() 
++def kreis_SchaleAbsetzen(Phantom,Shell, Z = 0.0444, rx = 0.0067, ry = -3.141, rz = 0.0128):
++    
++    robot.goto([Phantom.position[0],Phantom.position[1], 0.15,Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    print("Phantom wird in der Schale abgelegt")
++    #verschieben
++    robot.goto([Phantom.position[0],Phantom.position[1], Shell.Centerpoint[2], Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    #runterfahren
++    robot.goto([Phantom.position[0],Phantom.position[1], Shell.Centerpoint[2]-0.0005, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+     #hochfahren
+-    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], 0.15,rx, ry, rz])
+-
+-def kreis_SchaleAbsetzen(Phantom,Schale, Z = 0.0444, rx = 0.0067, ry = -3.141, rz = 0.0128):
+-    #zurück in home position
+-    robot.goto([Phantom.position[0],Phantom.position[1], 0.17,Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-    print("Objekt wird in Schale abgelegt")
+-    #verschieben
+-    robot.goto([Phantom.position[0],Phantom.position[1], 0.1, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-    #runterfahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], Phantom.z, Phantom.rotation_Roboter[0]+rx, Phantom.rotation_Roboter[1], rz])
+-    #hochfahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], -0.01, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-    #runterfahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], Phantom.z, Phantom.rotation_Roboter[0]+rx, Phantom.rotation_Roboter[1], rz])
++    robot.goto([Phantom.position[0],Phantom.position[1], Shell.Centerpoint[2]+0.015, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    ##runterfahren -0.001 ist um beim absetzen etwas fester zu drücken und somit das wegrutschen zu verhindern
++    robot.goto([Phantom.position[0],Phantom.position[1], Shell.Centerpoint[2]-0.001, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+     #loslassen
+     gripper.release()
+     #etwas hochfahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], 0.1, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-    print("Fahre in Ausgangsposition")
+-    robot.goto([0.5, 0, 0.17,rx, ry, rz])
+-def kreis_SchaleEntnehmen(Phantom,Schale, Z = 0.0444, rx = 0.0067, ry = -3.141, rz = 0.0128):
+-    print("Objekt wird aus Schale genommen")
++    robot.goto([Phantom.position[0],Phantom.position[1], 0.15, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    #zurück in home position
++    go_home()
++def kreis_SchaleEntnehmen(Phantom,Shell, Z = 0.0444, rx = 0.0067, ry = -3.141, rz = 0.0128):
++    print("Phantom wird aus der Schale genommen")
+     #zu neuer Teilposition fahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], 0.1, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-    #runterfahren 0.0003 ist um beim absetzen etwas fester zu drücken und somit das wegrutschen zu verhindern
+-    robot.goto([Phantom.position[0],Phantom.position[1], Phantom.z+0.0003, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    robot.goto([Phantom.position[0],Phantom.position[1], 0.15, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    #runterfahren +0.0002 ist um das phanthom bisschen höher zu greifen und beim absetzen etwas fester zu drücken und somit das wegrutschen zu verhindern
++    robot.goto([Phantom.position[0],Phantom.position[1], Shell.Centerpoint[2], Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+     #greifen an Position2
+     gripper.grip()
+     #hochfahren
+-    robot.goto([Phantom.position[0],Phantom.position[1], 0.1, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
+-
++    robot.goto([Phantom.position[0],Phantom.position[1], 0.15, Phantom.rotation_Roboter[0], Phantom.rotation_Roboter[1], rz])
++    go_home()
+ def kreis_go_home(Phantom):
++    print("Phantom wird zurückgebracht")
+     #zurück nach oben
+-    robot.goto([0.5, 0, 0.17,rx, ry, rz])
++    robot.goto([0.5, 0, 0.2,rx, ry, rz])
+     #zurückfahren zu markierter Position
+     robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], 0.15, rx, ry, rz])
+     #runterfahren
+-    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], 0.0469, rx, ry, rz])
++    robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], Phantom.homeposition[2], rx, ry, rz])
+     #loslassen
+     gripper.release()
+     #hochfahren
+     robot.goto([Phantom.homeposition[0], Phantom.homeposition[1], 0.15, rx, ry, rz])
++    #zurück in home position
++    go_home()
+ def OrientShell(Phantom,Shell): #muss noch an den Mittelpunkt angepasst werden
+     xm=Shell.Centerpoint[0]
+     ym=Shell.Centerpoint[1]
+-    Z1=-0.03
+-    l=Shell.AllowedMovingRange
+-    kreis_SchaleAbsetzen(xm, ym,Z=Z1) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
+-    kreis_SchaleEntnehmen(xm, ym,Z=Z1)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
+-    kreis_SchaleAbsetzen(xm, ym+l,Z=Z1) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
+-    kreis_SchaleEntnehmen(xm, ym+l,Z=Z1)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
+-    kreis_SchaleAbsetzen(xm, ym-l,Z=Z1) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
+-    kreis_SchaleEntnehmen(xm, ym-l,Z=Z1)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
+-    kreis_SchaleAbsetzen(xm+l, 0,Z=Z1) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
+-    kreis_SchaleEntnehmen(xm+l, 0,Z=Z1)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
+-    kreis_SchaleAbsetzen(xm-l, 0,Z=Z1) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
+-    kreis_SchaleEntnehmen(xm-l, 0,Z=Z1)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
+-
++    #damit das Phantom nicht platziert wird, sondern oberhalb der schale sich bewegt
++    y_l=Shell.AllowedMovingRange-Phantom.a
++    x_l=Shell.AllowedMovingRange-Phantom.b
++    #mitte
++    robot.goto([xm,ym, 0.15,rx, ry, rz])
++    robot.goto([xm,ym, Shell.Centerpoint[2]+0.05,rx, ry, rz])
++    input("Press any Key to proceed")
++    #oben
++    robot.goto([xm, ym+y_l, Shell.Centerpoint[2]+0.05,rx, ry, rz])
++    input("Press any Key to proceed")
++    #unten
++    robot.goto([xm, ym-y_l, Shell.Centerpoint[2]+0.05,rx, ry, rz])
++    input("Press any Key to proceed")
++    #rechts
++    robot.goto([xm+x_l, ym, Shell.Centerpoint[2]+0.05,rx, ry, rz])
++    input("Press any Key to proceed")
++    #links
++    robot.goto([xm-x_l,ym, Shell.Centerpoint[2]+0.05,rx, ry, rz])
++    answer=input("Is this the Center? Please return 'Yes', if it is the Center or press Enter to Adjust the Centerpoint \n")
++    if answer=="yes" or answer=="Yes":
++        #mitte
++        Phantom.position=[xm,ym]
++        kreis_SchaleAbsetzen(Phantom,Shell) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
++        kreis_SchaleEntnehmen(Phantom,Shell)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
++        #oben
++        Phantom.position=[xm, ym+y_l]
++        kreis_SchaleAbsetzen(Phantom,Shell) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
++        kreis_SchaleEntnehmen(Phantom,Shell)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
++        #unten
++        Phantom.position=[xm, ym-y_l]
++        kreis_SchaleAbsetzen(Phantom,Shell) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
++        kreis_SchaleEntnehmen(Phantom,Shell)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
++        #rechts
++        Phantom.position=[xm+x_l, ym]
++        kreis_SchaleAbsetzen(Phantom,Shell) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
++        kreis_SchaleEntnehmen(Phantom,Shell)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
++        #links
++        Phantom.position=[xm-x_l, ym]
++        kreis_SchaleAbsetzen(Phantom,Shell) #0.5 und 0.035= oberer Rand// 0.5 und -0,035= unterer Rand
++        kreis_SchaleEntnehmen(Phantom,Shell)#0.465 und 0 = linker rand und 0.535 und 0= rechter Rand
++def GetAndPlacePhantoms(Phantoms,Shell):
++    a=len(Phantoms) 
++    for i in range (0,a):
++        kreis_holen(Phantoms[i])
++        kreis_SchaleAbsetzen(Phantoms[i],Shell)
++def PreparePhantomsForNextPlacement(Phantoms,Shell):
++    #alle phantome bis auf das erste phantom, werden zurückgebracht und das erste Phantom wird gegriffen
++    a=len(Phantoms) 
++    for i in range (1,a):
++        kreis_SchaleEntnehmen(Phantoms[i],Shell)
++        kreis_go_home(Phantoms[i])
++    kreis_SchaleEntnehmen(Phantoms[0],Shell)
++def ChangePositionPhantoms(Phantoms,Shell):
++    #zunächst wird die position von dem bereits gegriffenen phantom in der schale geändert
++    kreis_SchaleAbsetzen(Phantoms[0],Shell)
++    #dann werden alle anderen phantome reingestellt
++    a=len(Phantoms) 
++    for i in range (1,a):
++        kreis_holen(Phantoms[i])
++        kreis_SchaleAbsetzen(Phantoms[i],Shell)
++def ReturnPhantoms(Phantoms,Shell):
++    a=len(Phantoms) 
++    for i in range (0,a):
++        kreis_SchaleEntnehmen(Phantoms[i],Shell)
++        kreis_go_home(Phantoms[i])
++def GetNewPositions(Phantoms,Shell):
++    a=len(Phantoms) 
++    for i in range (0,a):
++        if i==0:
++           Phantoms[i].GetNewPositionPhantom(Shell)
++        else:
++           Phantoms[i].GetNewPositionPhantom(Shell,Phantoms[i-1].CurrentImage)
++def GetPlots(Phantoms,Shell):
++    a=len(Phantoms) 
++    for i in range (0,a):
++        if i==0:
++           Phantoms[i].GetNewPlotPhantom(Shell)
++        else:
++           Phantoms[i].GetNewPlotPhantom(Shell,Phantoms[i-1].plot)
+ # =============================================================================
+  #%%
+-#Shell1= cp.Shell(0.116,[0.7,-0.005])
+-#Station1=[0.303,0.071]
+-#Phantom1= cp.Phantom(0.02,0.02,-0.027,[np.deg2rad(0)],Station1)
+-# #kreis_holen(Phantom1.homeposition[0],Phantom1.homeposition[1])
+-#kreis_holen(Phantom1)
+-# #%%
+-#for i in range(0,100):
+-#     print("Positition",i,"wird generiert")
+-#     solution=Phantom1.GetNewPositionEllipse(Shell1)
+-#     print("x= ",solution[0],"y= ",solution[1],Phantom1.position, Phantom1.rotation_Roboter,Phantom1.Drehwinkel)
+-#     PLT=Phantom1.DrawPhantom(Shell1)
+-#     PLT.show()
+-#     robot.goto([Phantom1.position[0],Phantom1.position[1], 0.17,Phantom1.rotation_Roboter[0], Phantom1.rotation_Roboter[1], rz])
+-#     kreis_SchaleAbsetzen(Phantom1,Shell1)
+-# 
+-#     kreis_SchaleEntnehmen(Phantom1,Shell1)
+-##%%
+-#kreis_go_home(Phantom1)
+-##%%
+-#go_home()
+-##%%
+-#Shell1= cp.Shell(0.116,[0.7,-0.005])
+-#Phantom1= cp.Phantom(0.01,0.023,-0.0267,[np.deg2rad(0)],[0.29,0.22])
+-#robot.goto([Phantom1.position[0],Phantom1.position[1], 0.17,Phantom1.rotation_Roboter[0], Phantom1.rotation_Roboter[1], rz])
+-##%%
+-#robot.goto([0.5,-0.005, 0.1,rx, ry, rz],rotationangle=90)
+-# 
+-# =============================================================================
++#Test Orientation:
++ ###########################################
++ #Schale und Phantom initalisieren
++#Shell1= cp.Shell(0.116,[0.64,0.009,0.047])
++#Station1=[0.296,0.13,0.051]
++#Phantoms=[]
++##Phantom1
++#Phantoms.append(cp.Phantom_Ellipse(0.01,0.01,Station1))
++##Nur das Phantom holen
++#kreis_holen(Phantoms[0])
++#OrientShell(Phantoms[0],Shell1)
++#kreis_go_home(Phantoms[0])
++#########################################
++ 
++ #%%
++ 
++#Test random Placement:
++############################################
++#=====================================================
++#Schale und Phantom initalisieren
++Shell1= cp.Shell(0.116,[0.64,0.009,0.047])
++#Station1=[x,y,z] in [m]
++Shell1= cp.Shell(0.116, [0.64, 0.009, 0.047])
++Station1=[0.296, 0.13, 0.0513]
++Station2=[0.352,0.13,0.0513]
++Station3=[0.409,0.13,0.0513]
++Station4=[0.465, 0.13, 0.0513]
++Station5=[0.303, 0.065, 0.0513]
++Station6=[0.378,0.065,0.0513]
++Station7=[0.454,0.065,0.0513]
++Station8=[0.303,-0.01,0.0513]
++Station9=[0.377,-0.01,0.0513]
++Station10=[0.453,-0.011,0.0513]
++Phantoms=[]
++#Phantoms.append(cp.Phantom_Ellipse(a,b,Station)) in [m] for Ellipsis a=radius of short side and b=radius of long side  
++#Phantom1
++Phantoms.append(cp.Phantom_Ellipse(0.01,0.01,Station4))
++#Phantom2
++Phantoms.append(cp.Phantom_Ellipse(0.015,0.015,Station9))
++#Phantom3
++Phantoms.append(cp.Phantom_Ellipse(0.015,0.015,Station10))
++for i in range(0,3):
++    GetNewPositions(Phantoms,Shell1)
++    GetPlots(Phantoms,Shell1)
++    fig=plt.figure()
++    fig=Phantoms[0].plot
++    plt.show(fig)
++    GetAndPlacePhantoms(Phantoms,Shell1)
++    ReturnPhantoms(Phantoms,Shell1)
++############################################
++#====================================--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/UR3.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/UR3.py
+@@ -5,8 +5,7 @@
+ import threading
+ import time
+ import numpy as np
+-#from watchdog import *
+-
++from watchdog import *
+ import watchdog
+ 
+ class Error(Exception):
+--- audit/extracted/Nur Code/EIT_aus_nishome_mss/Demo_UR5/UR3.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/UR3.py
+@@ -4,8 +4,8 @@
+ import struct
+ import threading
+ import time
+-#from watchdog import *
+-
++import numpy as np
++from watchdog import *
+ import watchdog
+ 
+ class Error(Exception):
+@@ -167,14 +167,25 @@
+                 line=line.replace("\r","")
+                 self.send(line)
+             
+-    def goto(self, position, motion="linear", wait=True):
+-        #print ("Goto: ", position)
++    def goto(self, position, motion="linear", wait=True, rotationangle=None):
++        #print ("Goto: ", position) #rotationangel should be given in degree
++        #example for rotation arround the z axis: robot.goto([0.5,-0.005, 0.1,rx, ry, rz],rotationangle=90)
+         self.target_position["X"] =position[0]
+         self.target_position["Y"] =position[1]
+         self.target_position["Z"] =position[2]
+         self.target_position["RX"]=position[3]
+         self.target_position["RY"]=position[4]
+         self.target_position["RZ"]=position[5]
++        if rotationangle!=None:
++          rx0 = 0.0067
++          ry0 = -3.141
++          Thetta=rotationangle
++          t=90-Thetta
++          rxx=(t/360)*np.pi
++          rx=rx0*np.cos(rxx)-ry0*np.sin(rxx)
++          ry=(rx0*np.sin(rxx)+np.cos(rxx)*ry0)
++          self.target_position["RX"]=np.abs(rx)
++          self.target_position["RY"]=ry*(np.sign(rx))
+         if motion=="linear":
+           cmd = "movel"
+           speed = self.linear_speed
+@@ -346,7 +357,7 @@
+         ## prepare the reception of data in the background:
+         self.tick = 1./125
+         self.watchdog = watchdog.watchdog(self.tick*50, self.watchdog_timeout)   # allow for a large timeout during initialisation
+-        self.watchdog.timeout = self.tick*5                             # restrict timeout for all further runs
++        self.watchdog.timeout = self.tick*50                             # restrict timeout for all further runs
+         
+         ## to communicate with the recipient of the robot_data:
+         self.connection_OK = True #assume a good connection (gets cleared is a WDT timeout happens)
+@@ -388,7 +399,7 @@
+           pass
+           self.connection_OK = False
+         else: #re-enable WDT
+-          self.watchdog = watchdog.watchdog(self.tick*5, self.watchdog_timeout)
++          self.watchdog = watchdog.watchdog(self.tick*50, self.watchdog_timeout)
+           
+       
+     def logging(self):
+--- audit/extracted/Nur Code/EIT_Setup_USB_Stick/evaluation.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation.py
+@@ -29,9 +29,10 @@
+     data = np.loadtxt(datafile, delimiter=",", skiprows=2) #, max_rows=1000000)
+     print ("Done")
+     
+-    print ("{:d} samples".format(data.shape[0]))
+-    
+-    channels = data.shape[1]
++    print ("{:d} samples total".format(data.shape[0]))
++    
++    #channels = data.shape[1]
++    #print (channels)
+     t = data[:,0]
+     rate = int(data.shape[0]/(t[-1]-t[0])) # reconstruct sampling rate
+     
+@@ -46,12 +47,12 @@
+     ###############################
+     # crop the data: maybe discard some tenths of second from beginning and end
+     # speeds up processing
+-    start = 0.0    # Zeit zu Beginn der Messung, die zu überspringen ist
+-    end   = 2.9    # Zeit zu Ende der Messung
+-    start_samples = int(start*rate)
+-    end_samples   = int(end*rate)
+-    
+-    data = data [start_samples:end_samples]
++    #start = 0.0    # Zeit zu Beginn der Messung, die zu überspringen ist
++    #end   = 2.9    # Zeit zu Ende der Messung
++    #start_samples = int(start*rate)
++    #end_samples   = int(end*rate)
++    
++    #data = data [start_samples:end_samples]
+     t = data[:,0]
+     
+     ###############################
+@@ -59,17 +60,17 @@
+     # these segments tell me how to synchronize the data
+     print ("Suche Segmente ", end = "")
+     seg = []
+-    for i in range (channels-1):
++    for i in range (16):
+         print ("{:d} ".format(i), end = "")
+         
+         # extract each channels data:
+         series = data[:,i+1]
+         
+         # find values close to zero
+-        binary = np.abs(series) > 0.2
++        binary = np.abs(series) > 0.05
+     
+         # data series needs to be low for 5ms:
+-        transient = 10e-3
++        transient = 75e-3
+         samples = int(rate*transient)
+         mask = np.ones(samples)
+         conv = np.convolve(binary, mask, mode="same")
+@@ -90,6 +91,22 @@
+             plt.ylabel("Voltage / V")
+             plt.ylim(-12, 12)
+             plt.show()
++            
++            
++        # Plot for debugging
++        #if i==15:
++            #print (seg[-1])
++            #s,e = int(seg[-1][1]-10e3), int(seg[-1][2]+10e3)
++            #alpha = 0.7
++            #plt.figure(dpi=300)
++            #plt.plot(t[s:e],series[s:e], color = (64/255,64/255,255/255, alpha), linewidth = 0.5)
++            #plt.plot(t[s:e],conv[s:e], color = (255/255,64/255,64/255, alpha), linewidth = 1.5)
++            #plt.title("Electrode {:d}".format(i))
++            #plt.xlabel("Time / s")
++            #plt.ylabel("Voltage / V")
++            #plt.ylim(-12, 12)
++            #plt.show()
++            
+         
+         
+         
+@@ -124,7 +141,22 @@
+         
+         # Daten aus dem i-ten Segment zurechtschneiden
+         #segments = data[seg[i][1]:seg[i][1]+eval_length, 1:] # discard time entry, crop from beginning
+-        segments = data[seg[i][2]-eval_length:seg[i][2], 1:] # discard time entry, crop from end
++        #segments = data[seg[i][2]-eval_length:seg[i][2], 1:] # discard time entry, crop from end
++        
++        # crop at middle
++        buff = int((seg[i][2] - seg[i][1] - eval_length)/2)
++        segments = data[seg[i][1]+buff:seg[i][1]+buff+eval_length, 1:] # discard time entry, crop around midpoint
++        
++        # debug:
++        #for j, segment in enumerate(segments.transpose()):
++            #alpha = 0.7
++            #plt.figure(dpi=300)
++            #plt.plot(segment, color = (64/255,64/255,255/255, alpha), linewidth = 0.5)
++            #plt.title("GND on E{:d}, Electrode {:d}".format(i,j))
++            #plt.xlabel("Samples")
++            #plt.ylabel("Voltage / V")
++            #plt.ylim(-1.5, 1.5)
++            #plt.show()
+         
+         # FT der Daten und Normierung
+         segments_fft = [ np.fft.fft(segments[:,j])/eval_length*2 for j in range(16) ]
+@@ -184,23 +216,26 @@
+     fig.tight_layout()
+     fig.suptitle ("Measurement #{:03d}".format(meas_number), size = 16)
+     
+-    imU = ax0.imshow(np.log(abs(U_diff)))
++    #imU = ax0.imshow(np.log(abs(U_diff)))
++    imU = ax0.imshow(U)
+     ax0.set_xlabel("Electrode i")
+-    ax0.set_ylabel("Electrode j")
+-    ax0.set_title("Difference voltage")
++    ax0.set_ylabel("Messung mit GND an Elektr. #")
++    #ax0.set_title("Difference voltage")
++    ax0.set_title("Voltage")
+     cbar = fig.colorbar(imU, ax=ax0, shrink=0.6)
+-    cbar.ax.set_ylabel("log(abs(Voltage / V))")
++    #cbar.ax.set_ylabel("log(abs(Voltage / V))")
++    cbar.ax.set_ylabel("Voltage / V")
+     
+     imP = ax1.imshow(P)
+     ax1.set_xlabel("Electrode i")
+-    ax1.set_ylabel("Electrode j")
++    ax1.set_ylabel("Messung mit GND an Elektr. #")
+     ax1.set_title("Phase")
+     cbar = fig.colorbar(imP, ax=ax1, shrink=0.6)
+     cbar.ax.set_ylabel("rad")
+     
+     UPFig_name = "EIT_{:03d}_Voltage_Phase.png".format(meas_number)
+     plt.savefig(os.path.join(eval_folder, UPFig_name))
+-    plt.show()
++    #plt.show()
+     
+ 
+ 
+@@ -211,7 +246,7 @@
+     from joblib import Parallel, delayed
+     import multiprocessing
+         
+-    folder = "./Messung_20220406/"
++    folder = "./Messung_20221019/"
+         
+     datafiles = sorted(glob.glob(folder+"*.csv"))
+     print ("Found {:d} files to evaluate".format(len(datafiles)))
+@@ -259,4 +294,4 @@
+ plt.title("Measurement \"{:s}\"\nPhase".format(datafile))
+ cbar = plt.colorbar()
+ cbar.ax.set_ylabel("Phase / rad")
+-"""+"""
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/Codes/evaluation.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation.py
+@@ -67,7 +67,7 @@
+         series = data[:,i+1]
+         
+         # find values close to zero
+-        binary = np.abs(series) > 0.2
++        binary = np.abs(series) > 0.05
+     
+         # data series needs to be low for 5ms:
+         transient = 75e-3
+@@ -246,7 +246,7 @@
+     from joblib import Parallel, delayed
+     import multiprocessing
+         
+-    folder = "./Messung_20220406/"
++    folder = "./Messung_20221019/"
+         
+     datafiles = sorted(glob.glob(folder+"*.csv"))
+     print ("Found {:d} files to evaluate".format(len(datafiles)))
+--- audit/extracted/Nur Code/EIT_Setup_USB_Stick/evaluation_image.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation_image.py
+@@ -1,3 +1,4 @@
++#!/usr/bin/env python3
+ # -*- coding: utf-8 -*-
+ """
+ Created on Tue Apr  5 15:22:26 2022
+@@ -9,14 +10,19 @@
+ import numpy as np
+ import matplotlib.pyplot as plt
+ from scipy import ndimage
+-
+-
+-imfile = "DSC_0574.JPG"
+-
+-drum_diameter = 129.3                   # diameter of drum (measured)
+-drum_wall = 5.0                         # width of the drums wall (measured)
+-
+-#%%
++import os
++
++#conda update --all
++
++#conda update anaconda-navigator  
++#conda update navigator-updater  
++
++#pip3 install opencv-python
++
++drum_diameter = 128                   # diameter of drum (measured)
++drum_wall = 5.45                       # width of the drums wall (measured)
++
++
+ def newPlot(image,title=None):
+     '''
+     plots image using pyplot and adds optional title
+@@ -38,8 +44,17 @@
+     if debug:
+         newPlot(img,"Startbild")
+     
++    img = cv2.GaussianBlur(img,(11,11),0)
++    
+     # Binarisation:
+     retval, img_bin = cv2.threshold(img,0,255,cv2.THRESH_BINARY | cv2.THRESH_OTSU )
++    
++    # geht nicht, bitte löschen:
++   #img_bin = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)
++        
++        
++    if debug:
++        newPlot(img_bin,"binarized image")
+     
+     # clean up small patches
+     Kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(20,20))
+@@ -56,10 +71,14 @@
+                                    cv2.CHAIN_APPROX_SIMPLE) # Reduziere die Objektpunkte auf möglichst wenig Eckpunkte
+                                                                   # cv2.CHAIN_APPROX_NONE für alle Punkte der Umrandung
+     
++    
++    areas = np.array([cv2.contourArea(contour) for contour in contours])
++    max_index = np.where(areas == max(areas))[0][0]
++    
+     if not len(contours)==1:
+-        print ("found {:d} objects, expected one. Choose first contour".format(len(contours)))
++        print ("found {:d} objects, expected one. Choose biggest one".format(len(contours)))
+         # Note to self: maybe chose largest object?
+-    contour = contours[0]
++    contour = contours[max_index]
+     
+     # calculate enclosing circle
+     (x,y), radius = cv2.minEnclosingCircle(contour)
+@@ -118,7 +137,7 @@
+     patch = (cx, cy)
+     
+     #6 calculate angle
+-    phi = np.arctan((patch[0]-center[0])/(patch[1]-center[1]))-np.pi
++    phi = np.arctan((patch[0]-center[0])/(patch[1]-center[1]))#-np.pi
+     phi_deg = -phi/np.pi*180
+     
+     print ("Rotate image {:.2f}°".format(phi_deg))
+@@ -183,17 +202,19 @@
+ n_proc = multiprocessing.cpu_count()
+ 
+ 
+-folder = "./Messung_20220422/"
++folder = "./Messung_20220907/"
++
+     
+ imfiles = sorted(glob.glob(folder+"DSC_*.JPG"))
+ print (imfiles)
+ 
+-# for imfile in imfiles[:]:
+-#     print (imfile)
+-#     evaluate_img(imfile)
+-    
+-
+-results = Parallel(n_jobs=n_proc)(delayed(evaluate_img)(imfile) for imfile in imfiles[:])
+-
+-
+-
++#%%
++
++for imfile in imfiles:
++    print (imfile)
++    evaluate_img(imfile, debug=False)
++    
++
++#results = Parallel(n_jobs=n_proc)(delayed(evaluate_img)(imfile) for imfile in imfiles[:])
++
++
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/Codes/evaluation_image.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation_image.py
+@@ -19,8 +19,8 @@
+ 
+ #pip3 install opencv-python
+ 
+-drum_diameter = 129.3                   # diameter of drum (measured)
+-drum_wall = 5.0                         # width of the drums wall (measured)
++drum_diameter = 128                   # diameter of drum (measured)
++drum_wall = 5.45                       # width of the drums wall (measured)
+ 
+ 
+ def newPlot(image,title=None):
+@@ -202,7 +202,7 @@
+ n_proc = multiprocessing.cpu_count()
+ 
+ 
+-folder = "./Messung_20220726/"
++folder = "./Messung_20220907/"
+ 
+     
+ imfiles = sorted(glob.glob(folder+"DSC_*.JPG"))
+@@ -212,7 +212,7 @@
+ 
+ for imfile in imfiles:
+     print (imfile)
+-    evaluate_img(imfile, debug=True)
++    evaluate_img(imfile, debug=False)
+     
+ 
+ #results = Parallel(n_jobs=n_proc)(delayed(evaluate_img)(imfile) for imfile in imfiles[:])
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/evaluation_image.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation_image.py
+@@ -19,8 +19,8 @@
+ 
+ #pip3 install opencv-python
+ 
+-drum_diameter = 129.3                   # diameter of drum (measured)
+-drum_wall = 5.0                         # width of the drums wall (measured)
++drum_diameter = 128                   # diameter of drum (measured)
++drum_wall = 5.45                       # width of the drums wall (measured)
+ 
+ 
+ def newPlot(image,title=None):
+@@ -194,26 +194,26 @@
+ 
+ 
+ 
+-##%%
+-#import glob
+-#from joblib import Parallel, delayed
+-#import multiprocessing
+-#    
+-#n_proc = multiprocessing.cpu_count()
+-#
+-#
+-#folder = "./Messung_20220726/"
+-#
+-#    
+-#imfiles = sorted(glob.glob(folder+"DSC_*.JPG"))
+-#print (imfiles)
+-#
+-##%%
+-#
+-#for imfile in imfiles:
+-#    print (imfile)
+-#    evaluate_img(imfile, debug=True)
+-#    
++#%%
++import glob
++from joblib import Parallel, delayed
++import multiprocessing
++    
++n_proc = multiprocessing.cpu_count()
++
++
++folder = "./Messung_20220907/"
++
++    
++imfiles = sorted(glob.glob(folder+"DSC_*.JPG"))
++print (imfiles)
++
++#%%
++
++for imfile in imfiles:
++    print (imfile)
++    evaluate_img(imfile, debug=False)
++    
+ 
+ #results = Parallel(n_jobs=n_proc)(delayed(evaluate_img)(imfile) for imfile in imfiles[:])
+ 
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Ayman/30.11.2022/image_reconstruction.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/image_reconstruction.py
+@@ -17,7 +17,7 @@
+         self.model        = get_model(path,device)
+         self.homogeneous_image  = None 
+     def norm(self, x):
+-        x = x[:,:,0]                         # Amp only 
++        x = x[:,:,0]                     # Amp only 
+         x = torch.tensor(x).double().to(self.device).flatten()
+         x = x[self.remove_mask]
+         x = (x-torch.mean(x[:]))/(torch.std(x[:]))
+@@ -25,7 +25,7 @@
+         return x
+     def norm_max_min(self,y):
+         y = (y-np.min(y[:]))/(np.max(y[:])-np.min(y[:]))
+-        y[y<0.66] = 0 
++        y[y<0.68] = 0 
+         return y
+     def run(self,mode,x): 
+ 
+--- audit/extracted/Nur Code/EIT_Setup_USB_Stick/measurement.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/measurement.py
+@@ -1,22 +1,22 @@
+-#!/usr/bin/python
++#!/usr/bin/env python3
+ # -*- coding: utf-8 -*-
+ 
+ import HM8150
+ import MUX
+ import saleae
+-import camera
+ import os
+ import numpy as np
+ import evaluation
+-
++import evaluation_image
++import cv2
+ import time
+ 
+ # Messparameter:
+ frequency = 5000                    # [Hz]
+-amplitude = 10                      # [V] (steuert externe Stromquelle 1mA/V)
++amplitude = 5                      # [V] (steuert externe Stromquelle 1mA/V)
+ meas_folder_template = "Messung"    # wird automatisch ergänzt durch Datum
+ 
+-verbose = False                     # True für Debugging
++verbose = False                    # True für Debugging
+ 
+ 
+ # prepare folder for measurement (as absolute path):
+@@ -41,17 +41,13 @@
+ # und am Eingang 0 die Stromquelle angeschlossen:
+ CUR = 0
+ GND = 1
++VOL = 2
++DMM = 3
+ sw.clear()
+ 
+ # saleae logic:
+ logic = saleae.Saleae()
+ logic.close_all_tabs()
+-
+-# Kamera Trigger
+-cam = camera.camera(verbose=verbose)
+-if not cam:
+-    input ("No camera trigger found, check connection!")
+-
+ 
+ #Geräte Initialisieren
+ fgen.write(frequency = frequency, amplitude = amplitude)
+@@ -59,7 +55,7 @@
+ 
+ #print("supported sampling rates: ", logic.get_all_sample_rates())
+ sample_rate = 125000 # 12500000, 6250000, 3125000, 1562500, 781250, 125000, 5000, 1000, 100, 10)]
+-logic.set_num_samples(sample_rate*1.8)
++logic.set_num_samples(sample_rate*3.5)
+ logic.set_sample_rate((0, sample_rate))
+ # Note: If you get "unsupported sampling rate", unplug Logic, restart logic software
+ 
+@@ -67,7 +63,6 @@
+ 
+ #%% Messchleife:
+ while True:
+-
+     ################################################
+     # Zähler für die Messungen und zur Sync. mit der Kamera
+     try:
+@@ -98,9 +93,23 @@
+     
+     np.savetxt(counter_file, [counter+1], fmt="%d")
+     
+-    
++    # Kamera öffnen
++    cam = cv2.VideoCapture(0)
++    if not (cam.isOpened()):
++        print("Keine Kamera gefunden!")
++    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
++    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
++    cam.set(cv2.CAP_PROP_AUTO_EXPOSURE,0.25)
++    cam.set(cv2.CAP_PROP_EXPOSURE,-7)
+     #############################################
+-    cam.trigger()
++    #Ein Bild aufnehmen
++    ret_val, img = cam.read()   
++    img = cv2.resize(img, (3840,2160))                    # Skalieren auf 4K
++    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
++    img_path = os.path.join(meas_folder, "DSC_{:04d}.JPG".format(counter))        
++    cv2.imwrite(str(img_path), img)
++    print("Bild wurde gespeichert!")
++    ##
+     fgen.enable()
+     
+     sw.clear()          # fast reset: do not connect GND
+@@ -110,20 +119,23 @@
+     logic.capture_start()
+     time.sleep(0.6)
+     
++    '''
++    def swap_electrode(electrode):      # the MUX internal numbering of the electrodes
++        return electrode #int( electrode ^ 0b1)    # differs from the physical arrangement
++    '''
+     for i in range(16):
+         E1 =  2* i    %32   # Electrode 1
+         E2 = (2*(i+1))%32   # Electrode 2
+         
+         sw.clear()              # clear buffer
+-        sw.select(GND, E1)      # connect GND to E1
+-        sw.select(CUR, E2)      # connect current source to E2
++        sw.select(GND, E1 )      # connect GND to E1
++        sw.select(CUR, E2 )      # connect current source to E2
+         sw.update()             # update relais
+         
+         #print ("Connected: GND-{:d}, CUR-{:d}".format(E1, E2))
+-        time.sleep(0.01)
++        time.sleep(0.1)
+         #measurement time is mainly given by the time to update switches
+         
+-    time.sleep(0.1)
+     sw.clear()          # fast reset: do not connect GND to eliminate current flow
+     sw.select(CUR, 0)
+     sw.update()
+@@ -132,7 +144,8 @@
+         time.sleep(0.1)         # Warning: logic breaks if polled too frequently 
+     
+     fgen.disable()
+-        
++    #Kamera ausschalten
++    cam.release()    
+     #############################################
+     # save data: get working directory
+     file_path = os.path.join(meas_folder, "EIT_{:04d}.csv".format(counter))
+@@ -151,7 +164,8 @@
+         time.sleep(0.1)
+     
+     # evaluation
+-    evaluation.evaluate(file_path, frequency)
+-
++    evaluation.evaluate(file_path, frequency, debug = verbose)
++    #evaluation_img
++    evaluation_image.evaluate_img(img_path)
+ print ("Stopped, done")
+ 
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/Codes/measurement.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/measurement.py
+@@ -4,16 +4,16 @@
+ import HM8150
+ import MUX
+ import saleae
+-import camera
+ import os
+ import numpy as np
+ import evaluation
+-
++import evaluation_image
++import cv2
+ import time
+ 
+ # Messparameter:
+ frequency = 5000                    # [Hz]
+-amplitude = 2                      # [V] (steuert externe Stromquelle 1mA/V)
++amplitude = 5                      # [V] (steuert externe Stromquelle 1mA/V)
+ meas_folder_template = "Messung"    # wird automatisch ergänzt durch Datum
+ 
+ verbose = False                    # True für Debugging
+@@ -49,19 +49,13 @@
+ logic = saleae.Saleae()
+ logic.close_all_tabs()
+ 
+-# Kamera Trigger
+-cam = camera.camera(verbose=verbose)
+-if not cam:
+-    input ("No camera trigger found, check connection!")
+-
+-
+ #Geräte Initialisieren
+ fgen.write(frequency = frequency, amplitude = amplitude)
+ fgen.disable()
+ 
+ #print("supported sampling rates: ", logic.get_all_sample_rates())
+ sample_rate = 125000 # 12500000, 6250000, 3125000, 1562500, 781250, 125000, 5000, 1000, 100, 10)]
+-logic.set_num_samples(sample_rate*2.5)
++logic.set_num_samples(sample_rate*3.5)
+ logic.set_sample_rate((0, sample_rate))
+ # Note: If you get "unsupported sampling rate", unplug Logic, restart logic software
+ 
+@@ -69,7 +63,6 @@
+ 
+ #%% Messchleife:
+ while True:
+-
+     ################################################
+     # Zähler für die Messungen und zur Sync. mit der Kamera
+     try:
+@@ -100,9 +93,23 @@
+     
+     np.savetxt(counter_file, [counter+1], fmt="%d")
+     
+-    
++    # Kamera öffnen
++    cam = cv2.VideoCapture(0)
++    if not (cam.isOpened()):
++        print("Keine Kamera gefunden!")
++    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
++    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
++    cam.set(cv2.CAP_PROP_AUTO_EXPOSURE,0.25)
++    cam.set(cv2.CAP_PROP_EXPOSURE,-7)
+     #############################################
+-    cam.trigger()
++    #Ein Bild aufnehmen
++    ret_val, img = cam.read()   
++    img = cv2.resize(img, (3840,2160))                    # Skalieren auf 4K
++    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
++    img_path = os.path.join(meas_folder, "DSC_{:04d}.JPG".format(counter))        
++    cv2.imwrite(str(img_path), img)
++    print("Bild wurde gespeichert!")
++    ##
+     fgen.enable()
+     
+     sw.clear()          # fast reset: do not connect GND
+@@ -112,16 +119,17 @@
+     logic.capture_start()
+     time.sleep(0.6)
+     
++    '''
+     def swap_electrode(electrode):      # the MUX internal numbering of the electrodes
+         return electrode #int( electrode ^ 0b1)    # differs from the physical arrangement
+-    
++    '''
+     for i in range(16):
+         E1 =  2* i    %32   # Electrode 1
+         E2 = (2*(i+1))%32   # Electrode 2
+         
+         sw.clear()              # clear buffer
+-        sw.select(GND, swap_electrode(E1) )      # connect GND to E1
+-        sw.select(CUR, swap_electrode(E2) )      # connect current source to E2
++        sw.select(GND, E1 )      # connect GND to E1
++        sw.select(CUR, E2 )      # connect current source to E2
+         sw.update()             # update relais
+         
+         #print ("Connected: GND-{:d}, CUR-{:d}".format(E1, E2))
+@@ -136,7 +144,8 @@
+         time.sleep(0.1)         # Warning: logic breaks if polled too frequently 
+     
+     fgen.disable()
+-        
++    #Kamera ausschalten
++    cam.release()    
+     #############################################
+     # save data: get working directory
+     file_path = os.path.join(meas_folder, "EIT_{:04d}.csv".format(counter))
+@@ -156,6 +165,7 @@
+     
+     # evaluation
+     evaluation.evaluate(file_path, frequency, debug = verbose)
+-
++    #evaluation_img
++    evaluation_image.evaluate_img(img_path)
+ print ("Stopped, done")
+ 
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/automated placement/measurement_automated.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/measurement_automated.py
+@@ -8,7 +8,7 @@
+ import numpy as np
+ import evaluation
+ import evaluation_image
+-import cv2
++import webcam as camera
+ import time
+ import Class_Phantom as cp
+ import RoboticArm as rb#Funktionen für den RoboterArm
+@@ -121,21 +121,11 @@
+     time.sleep(2)
+     #############################################
+      # Kamera öffnen
+-    cam = cv2.VideoCapture(0)
+-    if not (cam.isOpened()):
+-        print("Keine Kamera gefunden!")
+-    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
+-    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
+-    cam.set(cv2.CAP_PROP_AUTO_EXPOSURE,0.25)
+-    cam.set(cv2.CAP_PROP_EXPOSURE,-7)
++    cam = camera.camera(0)
+     #############################################
+     #Ein Bild aufnehmen
+-    ret_val, img = cam.read()   
+-    img = cv2.resize(img, (3840,2160))                    # Skalieren auf 4K
+-    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
+-    img_path = os.path.join(counter_folder, "DSC_{:04d}.JPG".format(counter))        
+-    cv2.imwrite(str(img_path), img)
+-    print("Bild wurde gespeichert!")
++    img_path = os.path.join(counter_folder, "DSC_{:04d}.JPG".format(counter)) 
++    cam.snapshot(img_path)       
+     ##
+     fgen.enable()
+     
+@@ -172,8 +162,7 @@
+     
+     fgen.disable()
+     #Kamera ausschalten
+-    cv2.destroyAllWindows()
+-    cam.release()
++    del(cam)
+     #Phantom zurückbringen
+  
+     #############################################
+--- audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Achim/webcam.py
++++ audit/extracted/Nur Code/achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/webcam.py
+@@ -1,21 +1,27 @@
+-#!/usr/bin/env python3
+ # -*- coding: utf-8 -*-
+ """
+-Created on Fri Oct 21 11:13:55 2022
++Created on Fri Dec  9 10:56:03 2022
+ 
+-@author: achim
++@author: deniz
+ """
+ 
+ import cv2
++import os
++from numpy import genfromtxt
++import evaluation_image
+ 
+ class camera:
+-    def __init__(self, cam = 0):
+-        self.cam = cv2.VideoCapture(0)
++    def __init__(self, port=0):
++        self.cam = cv2.VideoCapture(port)
+         if not (self.cam.isOpened()):
+-            print("### Keine Kamera gefunden! ###")
+-        
+-        self.cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
+-        self.cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
++            raise IOError("no webcam found!")
++        try:
++            self.dist = genfromtxt('camera_distortion.csv', delimiter=',')
++            self.mat = genfromtxt('camera_matrix.csv', delimiter=',')
++        except:
++            raise IOError("camera_distortion.csv and camera_matrix.csv are missing or faulty, please rerun camera_calibration.py and calibrate the webcam ")
++        self.cam.set(cv2.CAP_PROP_FRAME_WIDTH, 3840)
++        self.cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 2160)
+         self.cam.set(cv2.CAP_PROP_AUTO_EXPOSURE,0.25)
+         self.cam.set(cv2.CAP_PROP_EXPOSURE,-7)
+         
+@@ -23,22 +29,69 @@
+     def __del__(self):
+         self.cam.release()
+         
++    def snapshot(self, img_path = None):
++        ret_val, img = self.cam.read()
++        h,  w = img.shape[:2]
++        #calibrate the webcam
++        try:
++            newcameramtx, roi=cv2.getOptimalNewCameraMatrix(self.mat,self.dist,(w,h),1,(w,h))
++            img=cv2.undistort(img,self.mat,self.dist,None)
++            # crop the image
++            x, y, w, h = roi
++            img = img[y:y+h, x:x+w]
+         
+-    def read(self):
+-        for i in range (30):  # flush buffer
+-            ret_val, img = self.cam.read()    
+-        
+-        return img
+-    
+-    
+-    def snapshot(self, img_path = None, colormap = "color"):
+-        img = self.read()
+-        img = cv2.resize(img, (3840,2160))                    # Skalieren auf 4K
+-        
+-        if colormap == "gray":
+-            img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
++        except:
++            raise IOError("camera_distortion.csv and camera_matrix.csv are missing or faulty, please rerun camera_calibration.py and calibrate the webcam ")
++        #img = cv2.resize(img, (3840,2160))                    # Skalieren auf 4K
++        img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
+         
+         if not img_path == None:
+             cv2.imwrite(str(img_path), img)
++            print("Image is saved!")
++        else :
++            raise IOError("img_path is falty or missing")
++        return 
++    def live_footage_FHD_resolution(self):
++        while True:
++                ret_val, img = self.cam.read()
++                h,  w = img.shape[:2]
++                #calibrate the webcam
++                try:
++                    newcameramtx, roi=cv2.getOptimalNewCameraMatrix(self.mat,self.dist,(w,h),1,(w,h))
++                    #img=cv2.undistort(img,self.mat,self.dist,None, newcameramtx)
++                    # crop the image
++                    #x, y, w, h = roi
++                    #img = img[y:y+h, x:x+w]
+         
+-        return img+                except:
++                    raise IOError("camera_distortion.csv and camera_matrix.csv are missing or faulty, please rerun camera_calibration.py and calibrate the webcam ")
++                img = cv2.resize(img, (1920,1080))                    # Skalieren auf 4K
++                img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)           # Bild in Graustufen
++                cv2.imshow('img', img)
++                # wait for ESC key to exit and terminate feed.
++                k = cv2.waitKey(1)
++                if k == 27:
++                    self.cam.release()
++                    cv2.destroyAllWindows()
++                    break
++    
++
++
++#%%
++#To test uncomment:
++## =============================================================================
++##Init:
++#Camera=camera(0)
++##Use:
++#for counter in range(0,1):
++#     img_path = os.path.join(os.getcwd(), "DSC_{:04d}.JPG".format(counter)) 
++#     Camera.snapshot(img_path)
++#     #evaluation_img
++#     evaluation_image.evaluate_img(img_path)
++##live footage
++#Camera.live_footage_FHD_resolution()
++#
++##Close:
++#del Camera
++## =============================================================================
++    

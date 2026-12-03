@@ -1,0 +1,31 @@
+{
+  "reference_scans_used": 20,
+  "reference_session": "/Users/achim/FAUbox/ROBIN_2D_EIT/EIT_clean/measurement/EIT_Messung_Langzeit_leer/Messung_13_leer_Langzeit_Kopie",
+  "reference_outlier_indices_flagged": [],
+  "session_directories": [
+    "/Users/achim/FAUbox/ROBIN_2D_EIT/EIT_clean/measurement/EIT_Messung_Langzeit_leer/Messung_13_leer_Langzeit_Kopie"
+  ],
+  "reference_selection_method": "timestamp",
+  "measurement_scans": 145,
+  "valid_channel_count": 224,
+  "measurement_start_utc": "2026-10-19T02:09:59.150629+00:00",
+  "measurement_end_utc": "2026-10-21T02:12:33.757927+00:00",
+  "measurement_duration_hours": 48.04294647166666,
+  "measurement_order": "chronological acquisition timestamp",
+  "raw_AP_amplitude_unit": "V_peak",
+  "amplitude_normalization": "A[i,j] / A[i,(i+1) mod n] for each scan and excitation row",
+  "phase_internal_unit": "degree",
+  "phase_plot_unit": "radian",
+  "nacl_mass_g": 1.5,
+  "water_mass_g": 500.0,
+  "nacl_mass_fraction_percent": 0.29910269192422734,
+  "conductivity_estimate_method": "Approximate 0.3 wt% NaCl reference at 25 C (0.569 S/m), linearly scaled by mass fraction and 2.12%/K; ambient air temperature is used only as a proxy and is not a solution conductivity measurement",
+  "estimated_conductivity_min_S_m": 0.5071645064805583,
+  "estimated_conductivity_max_S_m": 0.5249640518444666,
+  "estimated_temperature_min_C": 20.0,
+  "estimated_temperature_max_C": 21.48,
+  "max_rms_amplitude_deviation": 0.012727744330737641,
+  "max_abs_amplitude_deviation": 0.03708023983270364,
+  "max_rms_phase_deviation_deg": 0.5133453778873477,
+  "max_abs_phase_deviation_deg": 1.3191296208909193
+}

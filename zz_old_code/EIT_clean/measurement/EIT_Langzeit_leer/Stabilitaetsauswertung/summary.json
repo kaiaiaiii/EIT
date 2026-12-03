@@ -1,0 +1,33 @@
+{
+  "reference_scans_used": 20,
+  "reference_session": "EIT_Langzeit_leer/Reference/Evaluation",
+  "reference_outlier_indices_flagged": [
+    0
+  ],
+  "session_directories": [
+    "EIT_Langzeit_leer"
+  ],
+  "reference_selection_method": "explicit --references directory",
+  "measurement_scans": 196,
+  "valid_channel_count": 224,
+  "measurement_start_utc": "2026-10-13T16:07:13.428445+00:00",
+  "measurement_end_utc": "2026-10-14T08:24:33.679908+00:00",
+  "measurement_duration_hours": 16.288958739722222,
+  "measurement_order": "chronological acquisition timestamp",
+  "raw_AP_amplitude_unit": "V_peak",
+  "amplitude_normalization": "A[i,j] / A[i,(i+1) mod n] for each scan and excitation row",
+  "phase_internal_unit": "degree",
+  "phase_plot_unit": "radian",
+  "nacl_mass_g": 1.5,
+  "water_mass_g": 500.0,
+  "nacl_mass_fraction_percent": 0.29910269192422734,
+  "conductivity_estimate_method": "Approximate 0.3 wt% NaCl reference at 25 C (0.569 S/m), linearly scaled by mass fraction and 2.12%/K; ambient air temperature is used only as a proxy and is not a solution conductivity measurement",
+  "estimated_conductivity_min_S_m": 0.5130575992023928,
+  "estimated_conductivity_max_S_m": 0.5224384406779661,
+  "estimated_temperature_min_C": 20.49,
+  "estimated_temperature_max_C": 21.27,
+  "max_rms_amplitude_deviation": 0.01760248557304772,
+  "max_abs_amplitude_deviation": 0.052422704792297825,
+  "max_rms_phase_deviation_deg": 0.6422332621193154,
+  "max_abs_phase_deviation_deg": 1.9075702816843148
+}

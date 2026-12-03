@@ -1,0 +1,111 @@
+{
+  "ports": {
+    "generator": null,
+    "mux": null
+  },
+  "acquisition": {
+    "quiet_saleae": false,
+    "frequency_hz": 5000,
+    "amplitude_v": 5,
+    "sample_rate_hz": 125000,
+    "capture_s": 5.0,
+    "pre_s": 1.2,
+    "dwell_s": 0.1,
+    "post_s": 0.5,
+    "current_channel": 0,
+    "ground_channel": 3,
+    "electrode_pins": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30
+    ],
+    "channel_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "evaluation": {
+    "threshold": 0.05,
+    "transient_s": 0.075
+  },
+  "settle_s": 7,
+  "reconstruction": {
+    "enabled": true,
+    "weights": null,
+    "batchnorm": "eval"
+  },
+  "camera": {
+    "enabled": false,
+    "index": 0,
+    "resolution": [
+      3840,
+      2160
+    ],
+    "calibration_dir": "calibration",
+    "evaluate_image": false
+  },
+  "water_level": {
+    "enabled": false,
+    "port": null
+  },
+  "robot": {
+    "enabled": false,
+    "host": null,
+    "gripper_id": "CRG 30-050 SN:000316",
+    "dish_diameter_m": 0.116,
+    "dish_center_m": [
+      0.64,
+      0.009,
+      0.047
+    ],
+    "phantoms": [
+      {
+        "shape": "ellipse",
+        "a_m": 0.01,
+        "b_m": 0.01,
+        "home_m": [
+          0.296,
+          0.13,
+          0.0513
+        ]
+      },
+      {
+        "shape": "ellipse",
+        "a_m": 0.02,
+        "b_m": 0.02,
+        "home_m": [
+          0.303,
+          0.065,
+          0.0513
+        ]
+      }
+    ]
+  }
+}

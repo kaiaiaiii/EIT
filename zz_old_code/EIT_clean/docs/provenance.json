@@ -1,0 +1,50 @@
+[
+  {
+    "active": "eit/drivers/HM8150.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/HM8150.py",
+    "original_sha256": "fc10b203de05d21625a2b5a6f63e3c0dcbfd35fc3c6a988e4a33d180136b7951",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/drivers/MUX.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/MUX.py",
+    "original_sha256": "d1bb2f52eee9c846710168dd85da91d2622086461e0662cb967c6064477b28fb",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/robot/UR3.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/UR3.py",
+    "original_sha256": "a91c6c701965309f5f40f62d17d93499a4aad4b106664461f67f044450006910",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/robot/GripKit.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/GripKit.py",
+    "original_sha256": "48b6e8eb9edc59fc27dae4d5cd8535d0c64c0e817a6bca7cdaf6258d4b2626a1",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/robot/RoboticArm.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/RoboticArm.py",
+    "original_sha256": "3c747ba25034d42f6438f566fae21fa61fb489a2c4d9ec92d284ffa1323fc7e0",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/robot/Class_Phantom.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/Class_Phantom.py",
+    "original_sha256": "904617ba897e4de5bc9fa4d410b454d0677b5d89a03d48428ef33446f9371c58",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/evaluation_image.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/evaluation_image.py",
+    "original_sha256": "feecddf7fdf3673da47a7165275348ab11cb313ed84aed10eb526fd9f1583ec2",
+    "change": "see restoration.patch"
+  },
+  {
+    "active": "eit/image_reconstruction_model.py",
+    "original": "achim_EIT_Deniz/aktuelle codes_final_23.02.2023.zip.zip__extracted/image_reconstruction_model.py",
+    "original_sha256": "63d1881586da56e3a714d765b30f9f7aea7c8595e829851b9efae5f1a31178dd",
+    "change": "see restoration.patch"
+  }
+]

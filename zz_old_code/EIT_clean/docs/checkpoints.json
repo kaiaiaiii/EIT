@@ -1,0 +1,292 @@
+[
+  {
+    "source": "audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Ayman/30.11.2022/model.pt",
+    "checkpoint_keys": [
+      "epoch",
+      "model",
+      "modelEma",
+      "optimizer",
+      "scheduler",
+      "loss"
+    ],
+    "epoch": 119,
+    "parameters": {
+      "model.0.weight": [
+        64,
+        1,
+        3,
+        3
+      ],
+      "model.0.bias": [
+        64
+      ],
+      "model.1.weight": [
+        64
+      ],
+      "model.1.bias": [
+        64
+      ],
+      "model.1.running_mean": [
+        64
+      ],
+      "model.1.running_var": [
+        64
+      ],
+      "model.1.num_batches_tracked": [],
+      "model.3.weight": [
+        1
+      ],
+      "model.4.weight": [
+        128,
+        64,
+        3,
+        3
+      ],
+      "model.4.bias": [
+        128
+      ],
+      "model.5.weight": [
+        128
+      ],
+      "model.5.bias": [
+        128
+      ],
+      "model.5.running_mean": [
+        128
+      ],
+      "model.5.running_var": [
+        128
+      ],
+      "model.5.num_batches_tracked": [],
+      "model.7.weight": [
+        1
+      ],
+      "model.8.weight": [
+        256,
+        128,
+        3,
+        3
+      ],
+      "model.8.bias": [
+        256
+      ],
+      "model.9.weight": [
+        256
+      ],
+      "model.9.bias": [
+        256
+      ],
+      "model.9.running_mean": [
+        256
+      ],
+      "model.9.running_var": [
+        256
+      ],
+      "model.9.num_batches_tracked": [],
+      "model.10.weight": [
+        1
+      ],
+      "model.11.weight": [
+        256,
+        256,
+        3,
+        3
+      ],
+      "model.11.bias": [
+        256
+      ],
+      "model.12.weight": [
+        256
+      ],
+      "model.12.bias": [
+        256
+      ],
+      "model.12.running_mean": [
+        256
+      ],
+      "model.12.running_var": [
+        256
+      ],
+      "model.12.num_batches_tracked": [],
+      "model.13.weight": [
+        1
+      ],
+      "model.14.weight": [
+        256,
+        256,
+        2,
+        2
+      ],
+      "model.14.bias": [
+        256
+      ],
+      "model.15.weight": [
+        256
+      ],
+      "model.15.bias": [
+        256
+      ],
+      "model.15.running_mean": [
+        256
+      ],
+      "model.15.running_var": [
+        256
+      ],
+      "model.15.num_batches_tracked": [],
+      "model.16.weight": [
+        1
+      ],
+      "model.17.weight": [
+        256,
+        128,
+        2,
+        2
+      ],
+      "model.17.bias": [
+        128
+      ],
+      "model.18.weight": [
+        128
+      ],
+      "model.18.bias": [
+        128
+      ],
+      "model.18.running_mean": [
+        128
+      ],
+      "model.18.running_var": [
+        128
+      ],
+      "model.18.num_batches_tracked": [],
+      "model.19.weight": [
+        1
+      ],
+      "model.20.weight": [
+        128,
+        64,
+        2,
+        2
+      ],
+      "model.20.bias": [
+        64
+      ],
+      "model.21.weight": [
+        64
+      ],
+      "model.21.bias": [
+        64
+      ],
+      "model.21.running_mean": [
+        64
+      ],
+      "model.21.running_var": [
+        64
+      ],
+      "model.21.num_batches_tracked": [],
+      "model.22.weight": [
+        1
+      ],
+      "model.23.weight": [
+        64,
+        1,
+        2,
+        2
+      ],
+      "model.23.bias": [
+        1
+      ],
+      "model.24.weight": [
+        1
+      ],
+      "model.24.bias": [
+        1
+      ],
+      "model.24.running_mean": [
+        1
+      ],
+      "model.24.running_var": [
+        1
+      ],
+      "model.24.num_batches_tracked": [],
+      "model.25.weight": [
+        1
+      ]
+    },
+    "output_weights": "convnet_20221130_weights.pt"
+  },
+  {
+    "source": "audit/extracted/Nur Code/for_Deniz_from_studentstransfer/For_Ayman/01.02.2023/119.pt",
+    "checkpoint_keys": [
+      "epoch",
+      "model",
+      "modelEma",
+      "optimizer",
+      "scheduler",
+      "loss"
+    ],
+    "epoch": 119,
+    "parameters": {
+      "model.0.weight": [
+        128,
+        208
+      ],
+      "model.0.bias": [
+        128
+      ],
+      "model.1.weight": [
+        128
+      ],
+      "model.1.bias": [
+        128
+      ],
+      "model.3.weight": [
+        128,
+        128
+      ],
+      "model.3.bias": [
+        128
+      ],
+      "model.4.weight": [
+        128
+      ],
+      "model.4.bias": [
+        128
+      ],
+      "model.6.weight": [
+        1024,
+        128
+      ],
+      "model.6.bias": [
+        1024
+      ],
+      "model.7.weight": [
+        1024
+      ],
+      "model.7.bias": [
+        1024
+      ],
+      "model.9.weight": [
+        1024,
+        1024
+      ],
+      "model.9.bias": [
+        1024
+      ],
+      "model.10.weight": [
+        1024
+      ],
+      "model.10.bias": [
+        1024
+      ],
+      "model.12.weight": [
+        4096,
+        1024
+      ],
+      "model.12.bias": [
+        4096
+      ]
+    },
+    "output_weights": "fc_20230201_weights.pt",
+    "compatibility_note": "Original model.py mismatches: 256 vs 208 input and nonexistent output LayerNorm weights. Compatible hidden architecture recovered; output activation/preprocessing unproven."
+  }
+]

@@ -1,0 +1,31 @@
+def reference():
+  gripkit_rpc=rpc_factory("xmlrpc", "http://127.0.0.1:44221/RPC2")
+  
+  GRIPKIT_NOT_REFERENCED = 0
+  GRIPKIT_IDLE = 1
+  GRIPKIT_RELEASED = 2
+  GRIPKIT_NO_PART = 4
+  GRIPKIT_HOLDING = 8
+  
+  set_standard_digital_out(6, False)
+  set_standard_digital_out(7, False)
+  sleep(1)
+  
+  gripkit_rpc.SetReleaseLimit("_GripperID", 0, _ReleaseLimit)
+  gripkit_rpc.SetNoPartLimit("_GripperID", 0, _NoPartLimit)
+  gripkit_rpc.SetForce("_GripperID", 0, _SetForce)
+  
+  gripkit_retval = gripkit_rpc.Reference("_GripperID")  #if gripper is already open, this takes about 0.7s. Manually wait 1s
+  sleep(1)
+  
+  #signal error, if not referenced
+  if (gripkit_rpc.GetState("_GripperID") == GRIPKIT_NOT_REFERENCED):
+    set_standard_digital_out(6, True)
+    sync()
+  end
+  
+  set_standard_digital_out(7, True)
+  sync()
+  
+  
+end

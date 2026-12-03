@@ -1,0 +1,836 @@
+{
+  "started": "2026-10-15T03:58:49.892814+02:00",
+  "config": {
+    "ports": {
+      "generator": "/dev/ttyUSB1",
+      "mux": "/dev/ttyUSB2"
+    },
+    "environment": {
+      "enabled": true,
+      "port": "/dev/ttyUSB0",
+      "baudrate": 115200,
+      "timeout_s": 5.0
+    },
+    "acquisition": {
+      "interval_s": 1200,
+      "quiet_saleae": true,
+      "frequency_hz": 5000,
+      "amplitude_v": 5,
+      "sample_rate_hz": 125000,
+      "capture_s": 3.8,
+      "pre_s": 0.8,
+      "dwell_s": 0.1,
+      "post_s": 1.5,
+      "current_channel": 0,
+      "ground_channel": 1,
+      "ground_channel_redundant": 3,
+      "electrode_pins": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30
+      ],
+      "channel_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "evaluation": {
+      "threshold": 0.05,
+      "transient_s": 0.075
+    },
+    "settle_s": 1,
+    "reconstruction": {
+      "enabled": true,
+      "weights": null,
+      "batchnorm": "eval"
+    },
+    "camera": {
+      "enabled": false,
+      "index": 0,
+      "resolution": [
+        3840,
+        2160
+      ],
+      "calibration_dir": "calibration",
+      "evaluate_image": false
+    },
+    "water_level": {
+      "enabled": false,
+      "port": null
+    },
+    "robot": {
+      "enabled": false,
+      "host": null,
+      "gripper_id": "CRG 30-050 SN:000316",
+      "dish_diameter_m": 0.116,
+      "dish_center_m": [
+        0.64,
+        0.009,
+        0.047
+      ],
+      "phantoms": [
+        {
+          "shape": "ellipse",
+          "a_m": 0.01,
+          "b_m": 0.01,
+          "home_m": [
+            0.296,
+            0.13,
+            0.0513
+          ]
+        },
+        {
+          "shape": "ellipse",
+          "a_m": 0.02,
+          "b_m": 0.02,
+          "home_m": [
+            0.303,
+            0.065,
+            0.0513
+          ]
+        }
+      ]
+    },
+    "reference": {
+      "count": 20,
+      "interval_s": 20,
+      "save_normalized": true,
+      "min_amplitude_v": 1e-06
+    }
+  },
+  "status": "failed",
+  "schema_version": 2,
+  "requested_measurements": 1000,
+  "reference_scans": [
+    {
+      "index": 0,
+      "raw": "Reference/REF_0000.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T03:59:04.683+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.75
+      },
+      "started": "2026-10-15T03:59:04.683783+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8598333740083035,
+      "capture_finished": "2026-10-15T03:59:16.530210+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0000_AP.npy"
+    },
+    {
+      "index": 1,
+      "raw": "Reference/REF_0001.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T03:59:25.734+02:00",
+        "temperature_c": 20.49,
+        "relative_humidity_percent": 37.73
+      },
+      "started": "2026-10-15T03:59:25.734265+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8601497460040264,
+      "capture_finished": "2026-10-15T03:59:37.783900+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0001_AP.npy"
+    },
+    {
+      "index": 2,
+      "raw": "Reference/REF_0002.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T03:59:46.784+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.77
+      },
+      "started": "2026-10-15T03:59:46.784487+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.859931510000024,
+      "capture_finished": "2026-10-15T03:59:58.828995+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0002_AP.npy"
+    },
+    {
+      "index": 3,
+      "raw": "Reference/REF_0003.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:00:07.834+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.69
+      },
+      "started": "2026-10-15T04:00:07.834626+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860043645981932,
+      "capture_finished": "2026-10-15T04:00:19.979590+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0003_AP.npy"
+    },
+    {
+      "index": 4,
+      "raw": "Reference/REF_0004.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:00:28.884+02:00",
+        "temperature_c": 20.52,
+        "relative_humidity_percent": 37.65
+      },
+      "started": "2026-10-15T04:00:28.884839+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8603844419994857,
+      "capture_finished": "2026-10-15T04:00:40.943078+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0004_AP.npy"
+    },
+    {
+      "index": 5,
+      "raw": "Reference/REF_0005.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:00:49.934+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.47
+      },
+      "started": "2026-10-15T04:00:49.935000+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8598190910124686,
+      "capture_finished": "2026-10-15T04:01:01.978907+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0005_AP.npy"
+    },
+    {
+      "index": 6,
+      "raw": "Reference/REF_0006.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:01:10.984+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.47
+      },
+      "started": "2026-10-15T04:01:10.984961+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8604817900049966,
+      "capture_finished": "2026-10-15T04:01:23.227291+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0006_AP.npy"
+    },
+    {
+      "index": 7,
+      "raw": "Reference/REF_0007.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:01:32.035+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.6
+      },
+      "started": "2026-10-15T04:01:32.035300+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8602802460081875,
+      "capture_finished": "2026-10-15T04:01:45.370274+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0007_AP.npy"
+    },
+    {
+      "index": 8,
+      "raw": "Reference/REF_0008.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:01:53.085+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.71
+      },
+      "started": "2026-10-15T04:01:53.085567+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.859897041984368,
+      "capture_finished": "2026-10-15T04:02:05.143105+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0008_AP.npy"
+    },
+    {
+      "index": 9,
+      "raw": "Reference/REF_0009.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:02:14.135+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.77
+      },
+      "started": "2026-10-15T04:02:14.135762+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.859965273004491,
+      "capture_finished": "2026-10-15T04:02:26.084427+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0009_AP.npy"
+    },
+    {
+      "index": 10,
+      "raw": "Reference/REF_0010.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:02:35.185+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.65
+      },
+      "started": "2026-10-15T04:02:35.185984+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.86008415199467,
+      "capture_finished": "2026-10-15T04:02:47.226928+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0010_AP.npy"
+    },
+    {
+      "index": 11,
+      "raw": "Reference/REF_0011.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:02:56.235+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.56
+      },
+      "started": "2026-10-15T04:02:56.236189+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8602099629933946,
+      "capture_finished": "2026-10-15T04:03:08.201183+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0011_AP.npy"
+    },
+    {
+      "index": 12,
+      "raw": "Reference/REF_0012.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:03:17.286+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.53
+      },
+      "started": "2026-10-15T04:03:17.286260+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860538205015473,
+      "capture_finished": "2026-10-15T04:03:30.718538+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0012_AP.npy"
+    },
+    {
+      "index": 13,
+      "raw": "Reference/REF_0013.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:03:38.336+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.62
+      },
+      "started": "2026-10-15T04:03:38.336548+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860060072009219,
+      "capture_finished": "2026-10-15T04:03:50.179910+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0013_AP.npy"
+    },
+    {
+      "index": 14,
+      "raw": "Reference/REF_0014.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:03:59.386+02:00",
+        "temperature_c": 20.49,
+        "relative_humidity_percent": 37.51
+      },
+      "started": "2026-10-15T04:03:59.386633+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860227871016832,
+      "capture_finished": "2026-10-15T04:04:11.525774+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0014_AP.npy"
+    },
+    {
+      "index": 15,
+      "raw": "Reference/REF_0015.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:04:20.436+02:00",
+        "temperature_c": 20.49,
+        "relative_humidity_percent": 37.66
+      },
+      "started": "2026-10-15T04:04:20.436612+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8602175260020886,
+      "capture_finished": "2026-10-15T04:04:32.601612+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0015_AP.npy"
+    },
+    {
+      "index": 16,
+      "raw": "Reference/REF_0016.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:04:41.486+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.77
+      },
+      "started": "2026-10-15T04:04:41.486966+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8598070000007283,
+      "capture_finished": "2026-10-15T04:04:53.565869+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0016_AP.npy"
+    },
+    {
+      "index": 17,
+      "raw": "Reference/REF_0017.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:05:02.537+02:00",
+        "temperature_c": 20.52,
+        "relative_humidity_percent": 37.69
+      },
+      "started": "2026-10-15T04:05:02.537540+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8600281230174005,
+      "capture_finished": "2026-10-15T04:05:14.552966+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0017_AP.npy"
+    },
+    {
+      "index": 18,
+      "raw": "Reference/REF_0018.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:05:23.587+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.62
+      },
+      "started": "2026-10-15T04:05:23.587796+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8603307559969835,
+      "capture_finished": "2026-10-15T04:05:35.627824+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0018_AP.npy"
+    },
+    {
+      "index": 19,
+      "raw": "Reference/REF_0019.csv",
+      "reference": true,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:05:44.637+02:00",
+        "temperature_c": 20.5,
+        "relative_humidity_percent": 37.65
+      },
+      "started": "2026-10-15T04:05:44.637888+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8600361940043513,
+      "capture_finished": "2026-10-15T04:05:56.753831+02:00",
+      "amplitude_phase": "Reference/Evaluation/REF_0019_AP.npy"
+    }
+  ],
+  "scans": [
+    {
+      "index": 0,
+      "raw": "EIT_0000.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:06:00.274+02:00",
+        "temperature_c": 20.52,
+        "relative_humidity_percent": 37.66
+      },
+      "started": "2026-10-15T04:06:00.275112+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860193686996354,
+      "capture_finished": "2026-10-15T04:06:12.222483+02:00",
+      "amplitude_phase": "Evaluation/EIT_000_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_000_normalized.npz"
+    },
+    {
+      "index": 1,
+      "raw": "EIT_0001.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:26:01.345+02:00",
+        "temperature_c": 20.46,
+        "relative_humidity_percent": 37.49
+      },
+      "started": "2026-10-15T04:26:01.345434+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860250545985764,
+      "capture_finished": "2026-10-15T04:26:13.188306+02:00",
+      "amplitude_phase": "Evaluation/EIT_001_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_001_normalized.npz"
+    },
+    {
+      "index": 2,
+      "raw": "EIT_0002.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T04:46:02.415+02:00",
+        "temperature_c": 20.45,
+        "relative_humidity_percent": 37.44
+      },
+      "started": "2026-10-15T04:46:02.415929+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8605627449869644,
+      "capture_finished": "2026-10-15T04:46:14.461165+02:00",
+      "amplitude_phase": "Evaluation/EIT_002_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_002_normalized.npz"
+    },
+    {
+      "index": 3,
+      "raw": "EIT_0003.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T05:06:03.488+02:00",
+        "temperature_c": 20.42,
+        "relative_humidity_percent": 37.14
+      },
+      "started": "2026-10-15T05:06:03.488520+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8602162890019827,
+      "capture_finished": "2026-10-15T05:06:15.557993+02:00",
+      "amplitude_phase": "Evaluation/EIT_003_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_003_normalized.npz"
+    },
+    {
+      "index": 4,
+      "raw": "EIT_0004.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T05:26:04.560+02:00",
+        "temperature_c": 20.39,
+        "relative_humidity_percent": 36.79
+      },
+      "started": "2026-10-15T05:26:04.560550+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860274416016182,
+      "capture_finished": "2026-10-15T05:26:16.505529+02:00",
+      "amplitude_phase": "Evaluation/EIT_004_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_004_normalized.npz"
+    },
+    {
+      "index": 5,
+      "raw": "EIT_0005.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T05:46:05.630+02:00",
+        "temperature_c": 20.38,
+        "relative_humidity_percent": 36.64
+      },
+      "started": "2026-10-15T05:46:05.631145+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860184344026493,
+      "capture_finished": "2026-10-15T05:46:17.200299+02:00",
+      "amplitude_phase": "Evaluation/EIT_005_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_005_normalized.npz"
+    },
+    {
+      "index": 6,
+      "raw": "EIT_0006.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T06:06:06.703+02:00",
+        "temperature_c": 20.34,
+        "relative_humidity_percent": 36.61
+      },
+      "started": "2026-10-15T06:06:06.703292+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8605032920022495,
+      "capture_finished": "2026-10-15T06:06:18.194966+02:00",
+      "amplitude_phase": "Evaluation/EIT_006_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_006_normalized.npz"
+    },
+    {
+      "index": 7,
+      "raw": "EIT_0007.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T06:26:07.777+02:00",
+        "temperature_c": 20.32,
+        "relative_humidity_percent": 36.1
+      },
+      "started": "2026-10-15T06:26:07.777578+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8600920109893195,
+      "capture_finished": "2026-10-15T06:26:19.960312+02:00",
+      "amplitude_phase": "Evaluation/EIT_007_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_007_normalized.npz"
+    },
+    {
+      "index": 8,
+      "raw": "EIT_0008.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T06:46:08.853+02:00",
+        "temperature_c": 20.32,
+        "relative_humidity_percent": 36.24
+      },
+      "started": "2026-10-15T06:46:08.853681+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8606955639843363,
+      "capture_finished": "2026-10-15T06:46:20.467008+02:00",
+      "amplitude_phase": "Evaluation/EIT_008_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_008_normalized.npz"
+    },
+    {
+      "index": 9,
+      "raw": "EIT_0009.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T07:06:09.928+02:00",
+        "temperature_c": 20.32,
+        "relative_humidity_percent": 35.53
+      },
+      "started": "2026-10-15T07:06:09.928954+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8599827119905967,
+      "capture_finished": "2026-10-15T07:06:21.882252+02:00",
+      "amplitude_phase": "Evaluation/EIT_009_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_009_normalized.npz"
+    },
+    {
+      "index": 10,
+      "raw": "EIT_0010.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T07:26:10.999+02:00",
+        "temperature_c": 20.34,
+        "relative_humidity_percent": 35.84
+      },
+      "started": "2026-10-15T07:26:10.999445+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8605723309738096,
+      "capture_finished": "2026-10-15T07:26:22.510041+02:00",
+      "amplitude_phase": "Evaluation/EIT_010_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_010_normalized.npz"
+    },
+    {
+      "index": 11,
+      "raw": "EIT_0011.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T07:46:12.071+02:00",
+        "temperature_c": 20.34,
+        "relative_humidity_percent": 35.93
+      },
+      "started": "2026-10-15T07:46:12.071751+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8604171049955767,
+      "capture_finished": "2026-10-15T07:46:24.203271+02:00",
+      "amplitude_phase": "Evaluation/EIT_011_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_011_normalized.npz"
+    },
+    {
+      "index": 12,
+      "raw": "EIT_0012.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T08:06:13.145+02:00",
+        "temperature_c": 20.34,
+        "relative_humidity_percent": 35.59
+      },
+      "started": "2026-10-15T08:06:13.146074+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8600353589863516,
+      "capture_finished": "2026-10-15T08:06:25.042632+02:00",
+      "amplitude_phase": "Evaluation/EIT_012_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_012_normalized.npz"
+    },
+    {
+      "index": 13,
+      "raw": "EIT_0013.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T08:26:14.221+02:00",
+        "temperature_c": 20.38,
+        "relative_humidity_percent": 35.27
+      },
+      "started": "2026-10-15T08:26:14.221832+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860462184995413,
+      "capture_finished": "2026-10-15T08:26:26.074103+02:00",
+      "amplitude_phase": "Evaluation/EIT_013_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_013_normalized.npz"
+    },
+    {
+      "index": 14,
+      "raw": "EIT_0014.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T08:46:15.295+02:00",
+        "temperature_c": 20.41,
+        "relative_humidity_percent": 35.46
+      },
+      "started": "2026-10-15T08:46:15.295332+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.859877315000631,
+      "capture_finished": "2026-10-15T08:46:26.909078+02:00",
+      "amplitude_phase": "Evaluation/EIT_014_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_014_normalized.npz"
+    },
+    {
+      "index": 15,
+      "raw": "EIT_0015.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T09:06:16.370+02:00",
+        "temperature_c": 20.43,
+        "relative_humidity_percent": 35.54
+      },
+      "started": "2026-10-15T09:06:16.370696+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8598793300043326,
+      "capture_finished": "2026-10-15T09:06:28.326095+02:00",
+      "amplitude_phase": "Evaluation/EIT_015_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_015_normalized.npz"
+    },
+    {
+      "index": 16,
+      "raw": "EIT_0016.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T09:26:17.445+02:00",
+        "temperature_c": 20.49,
+        "relative_humidity_percent": 36.11
+      },
+      "started": "2026-10-15T09:26:17.445213+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.860192066000309,
+      "capture_finished": "2026-10-15T09:26:30.236204+02:00",
+      "amplitude_phase": "Evaluation/EIT_016_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_016_normalized.npz"
+    },
+    {
+      "index": 17,
+      "raw": "EIT_0017.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T09:46:18.519+02:00",
+        "temperature_c": 20.54,
+        "relative_humidity_percent": 36.51
+      },
+      "started": "2026-10-15T09:46:18.520178+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8604233610094525,
+      "capture_finished": "2026-10-15T09:46:30.283262+02:00",
+      "amplitude_phase": "Evaluation/EIT_017_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_017_normalized.npz"
+    },
+    {
+      "index": 18,
+      "raw": "EIT_0018.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T10:06:19.595+02:00",
+        "temperature_c": 20.61,
+        "relative_humidity_percent": 36.76
+      },
+      "started": "2026-10-15T10:06:19.595912+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8596880909753963,
+      "capture_finished": "2026-10-15T10:06:31.255537+02:00",
+      "amplitude_phase": "Evaluation/EIT_018_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_018_normalized.npz"
+    },
+    {
+      "index": 19,
+      "raw": "EIT_0019.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T10:26:20.668+02:00",
+        "temperature_c": 20.71,
+        "relative_humidity_percent": 36.95
+      },
+      "started": "2026-10-15T10:26:20.668871+02:00",
+      "status": "complete",
+      "scan_elapsed_s": 3.8600824160093907,
+      "capture_finished": "2026-10-15T10:26:32.263988+02:00",
+      "amplitude_phase": "Evaluation/EIT_019_AP.npy",
+      "reference_amplitude_phase": "Reference/REF_mean_AP.npy",
+      "normalized": "Evaluation/EIT_019_normalized.npz"
+    },
+    {
+      "index": 20,
+      "raw": "EIT_0020.csv",
+      "reference": false,
+      "environment": {
+        "status": "ok",
+        "timestamp": "2026-10-15T10:46:21.737+02:00",
+        "temperature_c": 20.82,
+        "relative_humidity_percent": 36.69
+      },
+      "started": "2026-10-15T10:46:21.737967+02:00",
+      "status": "failed",
+      "error": "CommandNAKedError: "
+    }
+  ],
+  "reference": {
+    "amplitude_phase": "Reference/REF_mean_AP.npy",
+    "statistics": "Reference/REF_statistics.npz",
+    "summary": "Reference/reference.json",
+    "count": 20
+  },
+  "error": "CommandNAKedError: "
+}

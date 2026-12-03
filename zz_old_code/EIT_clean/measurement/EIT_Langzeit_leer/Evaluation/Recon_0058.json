@@ -1,0 +1,5 @@
+{
+  "reference": "Reference/REF_mean_AP.npy",
+  "measurement": "Evaluation/EIT_058_AP.npy",
+  "batchnorm": "eval"
+}
