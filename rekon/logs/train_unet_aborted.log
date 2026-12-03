@@ -1,2 +1,0 @@
-unet: 1.40 M parameters | train 4750, val 250 | voxels (32, 32, 32) (3.9 x 3.9 x 5.8 mm) | 64 symmetries | x_scale 0.0713
-epoch   1/30  train MSE 2.99e-03  val MSE 1.76e-03  RE 0.667  CC 0.755  lr 1.0e-03  893 s *

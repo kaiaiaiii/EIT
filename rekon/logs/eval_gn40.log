@@ -1,7 +1,0 @@
-test: 300 samples from mesh 'forward' | voxels (32, 32, 32)
-  tss: tss epoch 40, val CC 0.844
-  GN: 1376 s wall
-SNR   40 dB  tss       MSE 2.00e-03  RE 0.665  CC 0.666  vol.err +21 %  19.6 ms/sample
-SNR   40 dB  onestep   MSE 4.32e-03  RE 0.956  CC 0.321  vol.err +74 %  4.6 ms/sample
-SNR   40 dB  gn        MSE 4.31e-03  RE 0.951  CC 0.311  vol.err -16 %  144414.1 ms/sample
--> results/compare/_gn40
