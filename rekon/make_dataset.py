@@ -27,7 +27,10 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
 from multiprocessing import Pool  # noqa: E402
 
-from common import MESH_PRESETS, bubbles_to_array, build_sensor, sample_bubbles  # noqa: E402
+import dataclasses  # noqa: E402
+
+from common import (MESH_PRESETS, array_to_bubbles, bubbles_to_array, build_sensor, sample_bubbles,  # noqa: E402
+                    sample_rig_spheres)
 from core.fem import CEMSolver  # noqa: E402
 from core.mesh import Mesh  # noqa: E402
 from forward.phantom import conductivity  # noqa: E402
@@ -36,18 +39,28 @@ _W = {}
 
 
 def _init(args):
-    cfg, el, prot = build_sensor(args.pattern, args.measurement, args.diameter)
-    mesh = Mesh(el, cfg.length, MESH_PRESETS[args.mesh])
+    cfg, el, prot = build_sensor(args.pattern, args.measurement, args.diameter, args.length)
+    spec = MESH_PRESETS[args.mesh]
+    if args.near_band:
+        spec = dataclasses.replace(spec, near_band=args.near_band)
+    mesh = Mesh(el, cfg.length, spec)
     solver = CEMSolver(mesh, cfg.z_contact)
     _, U0 = solver.factorize(np.full(mesh.n_elem, cfg.sigma_water)).solve(prot.I)
-    _W.update(cfg=cfg, el=el, prot=prot, mesh=mesh, solver=solver, V0=prot.full_matrix(U0), args=args)
+    fixed = np.load(args.bubbles)["bubbles"] if args.bubbles else None
+    _W.update(cfg=cfg, el=el, prot=prot, mesh=mesh, solver=solver, V0=prot.full_matrix(U0), args=args, fixed=fixed)
 
 
 def _sample(seed):
     w = _W
     cfg, prot, a = w["cfg"], w["prot"], w["args"]
     rng = np.random.default_rng(seed)
-    bubbles = sample_bubbles(cfg, w["el"], rng, (a.n_min, a.n_max), (a.d_min, a.d_max))
+    if w["fixed"] is not None:                                  # given configurations (e.g. the rig's)
+        bubbles = array_to_bubbles(w["fixed"][seed % 10_000_000])
+    elif a.phantom == "rig":
+        bubbles = sample_rig_spheres(rng, a.rig_n, (a.d_min, a.d_max), a.rig_rmax * 1e-3,
+                                     (a.rig_z[0] * 1e-3, a.rig_z[1] * 1e-3))
+    else:
+        bubbles = sample_bubbles(cfg, w["el"], rng, (a.n_min, a.n_max), (a.d_min, a.d_max))
     sigma, _ = conductivity(w["mesh"], bubbles, cfg.sigma_water, cfg.sigma_gas)
     _, U = w["solver"].factorize(sigma).solve(prot.I)
     dv = (prot.full_matrix(U) - w["V0"]) * prot.mask
@@ -66,6 +79,15 @@ def main():
     ap.add_argument("--n-max", type=int, default=5)
     ap.add_argument("--d-min", type=float, default=8.0, help="min bubble diameter [mm]")
     ap.add_argument("--d-max", type=float, default=30.0, help="max bubble diameter [mm]")
+    ap.add_argument("--phantom", default="random", choices=["random", "rig"],
+                    help="random: 1-5 bubbles between the outer rings; rig: spheres as in the robot test rig")
+    ap.add_argument("--rig-n", type=int, default=3)
+    ap.add_argument("--rig-rmax", type=float, default=50.0, help="max. sphere centre radius [mm]")
+    ap.add_argument("--rig-z", type=float, nargs=2, default=[-135.0, 115.0], help="sphere centre z range [mm]")
+    ap.add_argument("--length", type=float, default=0.0, help="simulated pipe length [m] (0 = config default)")
+    ap.add_argument("--near-band", type=float, default=0.0, help="fine axial mesh this far beyond the outer "
+                    "rings [m] (0 = preset)")
+    ap.add_argument("--bubbles", default="", help="npz with 'bubbles' (n, 8, 4): simulate these configurations")
     ap.add_argument("--seed", type=int, default=0, help="sample i uses seed (seed * 10^7 + i)")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--shard", type=int, default=500, help="samples per file")
@@ -76,6 +98,8 @@ def main():
     done = set()
     for f in sorted(out.glob("shard_*.npz")):           # resume an interrupted run
         done |= set(np.load(f)["seed"].tolist())
+    if a.bubbles:
+        a.n = len(np.load(a.bubbles)["bubbles"])
     seeds = [a.seed * 10_000_000 + i for i in range(a.n)]
     todo = [s for s in seeds if s not in done]
     k0 = len(list(out.glob("shard_*.npz")))
@@ -85,7 +109,8 @@ def main():
     np.savez(out / "meta.npz", mask=w["prot"].mask, exc=w["prot"].exc, pattern=a.pattern,
              measurement=a.measurement, mesh=a.mesh, diameter=a.diameter,
              rms_ref=float(np.sqrt(np.mean(w["V0"][w["prot"].mask] ** 2))),
-             sigma_water=w["cfg"].sigma_water, n_nodes=w["mesh"].n_nodes)
+             sigma_water=w["cfg"].sigma_water, n_nodes=w["mesh"].n_nodes, length=w["cfg"].length,
+             phantom=a.phantom if not a.bubbles else "fixed", V0=w["V0"].astype(np.float32))
     print(f"{a.mesh} mesh: {w['mesh'].summary()}")
     print(f"{len(done)} samples present, {len(todo)} to simulate with {a.workers} workers -> {out}")
     if not todo:

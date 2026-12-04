@@ -28,8 +28,10 @@ from forward.phantom import Bubble, random_bubbles  # noqa: E402
 
 
 # ----------------------------------------------------------------------------- sensor
-def build_sensor(pattern="64N", measurement="single", diameter_mm=124.0):
+def build_sensor(pattern="64N", measurement="single", diameter_mm=124.0, length=None):
     cfg = SensorConfig(diameter=diameter_mm * 1e-3)
+    if length:
+        cfg.length = float(length)
     cfg.validate()
     el = Electrodes.from_config(cfg)
     prot = Protocol.build(el, pattern, measurement, cfg.current)
@@ -125,6 +127,22 @@ def sample_bubbles(cfg, el, rng, n_range=(1, 5), d_range_mm=(8.0, 30.0), z_extra
         except RuntimeError:
             n = max(1, n - 1)
     raise RuntimeError("could not place bubbles")
+
+
+def sample_rig_spheres(rng, n=3, d_range_mm=(22.0, 28.0), r_max=0.050, z_range=(-0.135, 0.115), gap=0.002):
+    """Phantoms of the robot test rig: n non-conducting spheres (d = 25 mm in the rig) hanging below deflection
+    modules that stay within r_max of the pipe axis (centre radius uniform over the disc), heights uniform in
+    z_range (calibrated range of Dataset1: -117 ... +77 mm), no overlap."""
+    out = []
+    for _ in range(10000):
+        if len(out) == n:
+            return out
+        r = rng.uniform(*d_range_mm) / 2e3
+        rho, phi = r_max * np.sqrt(rng.uniform()), rng.uniform(0, 2 * np.pi)
+        c = np.array([rho * np.cos(phi), rho * np.sin(phi), rng.uniform(*z_range)])
+        if all(np.linalg.norm(c - b.center) > r + b.radius + gap for b in out):
+            out.append(Bubble(c, r))
+    raise RuntimeError("could not place rig spheres")
 
 
 def bubbles_to_array(bubbles, n_max=8):

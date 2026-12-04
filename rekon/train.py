@@ -8,6 +8,14 @@ Per training sample (on the fly):
   - target = gas fraction on the voxel grid, computed from the (transformed) bubble parameters
 Loss: MSE over voxels inside the pipe. Adam, constant LR for --warm epochs, then cosine decay (as in the paper).
 
+Adaptation to the measured data of the test rig (--rig, see experiment.py):
+  - random electrode dropout (--drop-el) and the electrode masks of the measurement series (--exp-masks):
+    the rig's electrode contacts fail, the affected channels / measurements are zeroed
+  - every input re-referenced per channel to the mean of the used electrodes (as the measured data)
+  - structured noise: random gain error per measuring electrode and per channel (--gain-noise, relative std)
+    on top of the white noise
+  - optional start from an existing checkpoint (--init), keeps its input scale
+
 Example
     .venv/bin/python train.py --data data/train --out runs/tss --epochs 40
     .venv/bin/python train.py --data data/train --out runs/convnet --model convnet
@@ -22,6 +30,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from common import VoxelGrid, add_noise, all_symmetries, array_to_bubbles, build_sensor, normalise
+from experiment import PAIRS, reref
 from model import MODELS, build_model, n_params
 
 
@@ -57,8 +66,9 @@ def load_dir(path):
 
 class EITDataset(Dataset):
     def __init__(self, dv, bubbles, meta, grid, x_scale, snr=(40.0, 80.0), symmetries=(), seed=0, fixed=False,
-                 recon=None):
+                 recon=None, rig=None):
         self.dv, self.bub, self.grid, self.recon = dv, bubbles, grid, recon
+        self.rig = rig            # None or dict(drop=(lo, hi), p_drop, masks (n, nE, nM) bool, p_mask, gain, V0)
         self.mask = meta["mask"].astype(np.float32)
         self.rms_ref = float(meta["rms_ref"])
         self.x_scale, self.snr, self.sym = x_scale, snr, list(symmetries)
@@ -77,9 +87,34 @@ class EITDataset(Dataset):
             dv, b = S.voltages(dv), S.bubbles(b)
         snr = rng.uniform(*self.snr)
         dv = add_noise(dv, self.rms_ref, self.mask, snr, rng)
+        if self.rig is not None:
+            dv = self.rig_input(dv, rng)
         x = (self.recon(dv) if self.recon else normalise(dv, self.rms_ref)) / self.x_scale
         y = (self.grid.gas_fraction(array_to_bubbles(b)) * self.inside).astype(np.float32)
         return torch.from_numpy(x), torch.from_numpy(y)
+
+
+    def rig_input(self, dv, rng):
+        r, base = self.rig, self.mask > 0
+        if r["gain"] > 0:                         # gain errors of measuring electrodes and of channels
+            e, g = rng.normal(0, r["gain"], dv.shape[1]), rng.normal(0, r["gain"], dv.shape[0])
+            dv = dv + (e[None, :] + g[:, None]) * r["V0"] * base
+        used = base
+        u = rng.uniform()
+        if r["masks"] is not None and u < r["p_mask"]:
+            used = r["masks"][rng.integers(len(r["masks"]))]
+        elif u < r["p_mask"] + r["p_drop"]:
+            ok = np.ones(dv.shape[1], bool)
+            n = int(rng.integers(r["drop"][0], r["drop"][1] + 1))
+            if rng.uniform() < 0.5:               # neighbouring electrodes (one rack / cable) ...
+                e0 = rng.integers(dv.shape[1])
+                ring = np.where(np.r_[np.zeros(32), np.ones(16), 2 * np.ones(16)] == (0 if e0 < 32 else 1 if e0 < 48 else 2))[0]
+                j = int(np.where(ring == e0)[0][0])
+                ok[ring[(j + np.arange(min(n, len(ring) // 2))) % len(ring)]] = False
+            else:                                 # ... or scattered
+                ok[rng.choice(dv.shape[1], n, replace=False)] = False
+            used = base & ok[None, :] & ok[PAIRS].all(1)[:, None]
+        return reref(dv, used).astype(np.float32)
 
 
 def metrics(pred, true, w):
@@ -117,6 +152,13 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="use only the first N samples (debugging)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--lam", type=float, default=1e-2, help="Tikhonov lambda of the linear U-Net input")
+    ap.add_argument("--rig", action="store_true", help="adaptation to the measured rig data (see module doc)")
+    ap.add_argument("--drop-el", type=int, nargs=2, default=[1, 16], help="number of dropped electrodes")
+    ap.add_argument("--p-drop", type=float, default=0.5, help="probability of random electrode dropout")
+    ap.add_argument("--exp-masks", default="", help="npz with 'used' (n, nE, nM): electrode masks of the series")
+    ap.add_argument("--p-mask", type=float, default=0.3, help="probability of using one of --exp-masks")
+    ap.add_argument("--gain-noise", type=float, default=0.0, help="rel. std of electrode / channel gain errors")
+    ap.add_argument("--init", default="", help="start from this checkpoint (same model type)")
     a = ap.parse_args()
 
     torch.manual_seed(a.seed)
@@ -132,7 +174,21 @@ def main():
     rms_ref = float(meta["rms_ref"])
     kind = getattr(MODELS[a.model], "input_kind", "voltage")
     recon = LinearRecon(meta, a.nxy, a.nz, a.lam) if kind == "recon" else None
-    if recon:
+    rig = None
+    if a.rig:
+        masks = None
+        if a.exp_masks:
+            masks = np.unique(np.load(a.exp_masks)["used"], axis=0)
+        rig = dict(drop=tuple(a.drop_el), p_drop=a.p_drop, masks=masks, p_mask=a.p_mask if masks is not None else 0.0,
+                   gain=a.gain_noise, V0=np.asarray(meta["V0"], np.float32) if "V0" in meta else None)
+        if a.gain_noise and rig["V0"] is None:
+            raise ValueError("--gain-noise needs V0 in meta.npz (make_dataset.py of this version)")
+    ck0 = torch.load(a.init, map_location="cpu", weights_only=False) if a.init else None
+    if ck0 is not None:
+        x_scale = float(ck0["x_scale"])
+        if kind == "recon" and abs(ck0["lam"] - a.lam) > 0:
+            raise ValueError(f"--lam {a.lam} differs from the checkpoint's {ck0['lam']}")
+    elif recon:
         xs = np.stack([recon(d) for d in dv[:200]])
         x_scale = float(np.sqrt((xs ** 2).sum() / (recon.valid.sum() * len(xs))))
     else:
@@ -142,13 +198,19 @@ def main():
     perm = np.random.default_rng(a.seed).permutation(len(dv))
     n_val = max(1, int(a.val_frac * len(dv)))
     iv, it = perm[:n_val], perm[n_val:]
-    ds_tr = EITDataset(dv[it], bub[it], meta, grid, x_scale, (a.snr_min, a.snr_max), syms, a.seed, recon=recon)
-    ds_va = EITDataset(dv[iv], bub[iv], meta, grid, x_scale, (a.snr_min, a.snr_max), (), a.seed + 1, fixed=True, recon=recon)
+    ds_tr = EITDataset(dv[it], bub[it], meta, grid, x_scale, (a.snr_min, a.snr_max), syms, a.seed, recon=recon,
+                       rig=rig)
+    ds_va = EITDataset(dv[iv], bub[iv], meta, grid, x_scale, (a.snr_min, a.snr_max), (), a.seed + 1, fixed=True,
+                       recon=recon, rig=rig)
     kw = dict(num_workers=a.workers, persistent_workers=False) if a.workers else {}
     dl_va = DataLoader(ds_va, a.batch, shuffle=False, **kw)
 
     model_kw = dict(out_shape=grid.shape)
     model = build_model(a.model, **model_kw)
+    if ck0 is not None:
+        if ck0["model"] != a.model:
+            raise ValueError(f"--init is a {ck0['model']} checkpoint, not {a.model}")
+        model.load_state_dict(ck0["state"])
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     steps_per_epoch = int(np.ceil(len(ds_tr) / a.batch))
     warm, total = a.warm * steps_per_epoch, a.epochs * steps_per_epoch
@@ -163,7 +225,7 @@ def main():
     ckpt_info = dict(model=a.model, input_kind=kind, lam=a.lam, model_kw=dict(out_shape=list(grid.shape)), x_scale=x_scale, rms_ref=rms_ref,
                      pattern=str(meta["pattern"]), measurement=str(meta["measurement"]),
                      diameter=float(meta["diameter"]), nxy=a.nxy, nz=a.nz, train_mesh=str(meta["mesh"]),
-                     args=vars(a))
+                     args=vars(a), rig=bool(a.rig), init=a.init)
     best, log = np.inf, []
     for ep in range(a.epochs):
         t0 = time.time()

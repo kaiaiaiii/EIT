@@ -9,7 +9,7 @@
    COLOUR white / ink, cobalt strip, one fixed hue per method, gas map grey -> deep blue
    TYPE Space Grotesk 600 + Inter
    LAYOUT laptop: strip with verdict + figures; slice matrix (wide) | ranking; then 3D, CC vs radius, training; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#5a6070,#9aa1b5);--line:light-dark(#d9deea,#252b40);--zone:light-dark(#eef2ff,#121933);--cob:#1240e0;--m-tss:#1240e0;--m-fno:#e8590c;--m-unet:#0c9b7a;--m-gn:light-dark(#2b2f3a,#d6d9e3);--m-onestep:#9aa1b5}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#5a6070,#9aa1b5);--line:light-dark(#d9deea,#252b40);--zone:light-dark(#eef2ff,#121933);--cob:#1240e0;--m-tss:#1240e0;--m-convnet:#8a3ffc;--m-fno:#e8590c;--m-unet:#0c9b7a;--m-gn:light-dark(#2b2f3a,#d6d9e3);--m-onestep:#9aa1b5}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -68,6 +68,14 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 label.sl{display:inline-flex;gap:8px;align-items:center}
 input[type=range]{accent-color:var(--cob);width:140px}
+.views{display:flex;gap:10px;align-items:center;padding:10px 0 0}
+.ring{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ring svg{width:170px;height:170px;flex:none}
+#xRing{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ring circle.e{stroke:var(--bg);stroke-width:1}
+.facts{margin:0;padding-left:1.1em;font-size:14px}
+.facts li{margin:4px 0}
+.facts b{font-variant-numeric:tabular-nums}
 @media(max-width:1000px){.strip .in,.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.mat{grid-template-columns:5.5em repeat(3,minmax(0,1fr)) minmax(0,var(--vr,.67fr));gap:3px}.mat .lab small{display:none}.row{grid-template-columns:7em minmax(0,1fr) 3.8em}th,td{padding:6px 4px;font-size:13px}}
 </style>
@@ -78,6 +86,8 @@ input[type=range]{accent-color:var(--cob);width:140px}
 </div></header>
 
 <main class="pad">
+  <div class="views" id="viewBar" hidden><span style="color:var(--mute);font-size:14px">Daten</span><span class="seg" id="viewSeg"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="exp" aria-pressed="false">Experiment (Versuchsstand)</button></span></div>
+  <div id="vSim">
   <div class="ctl">
     <span>SNR</span><span class="seg" id="snrSeg"></span>
     <span>Testmenge</span><span class="seg" id="setSeg"><button data-v="sub" aria-pressed="true">GN-Teilmenge</button><button data-v="all" aria-pressed="false">alle</button></span>
@@ -120,15 +130,59 @@ input[type=range]{accent-color:var(--cob);width:140px}
     <div class="fig" id="trn" style="height:240px"></div>
   </section>
   <p class="note" id="setup"></p>
+  </div>
+
+  <div id="vExp" hidden>
+    <div class="ctl">
+      <span>Netze</span><span class="seg" id="xNetSeg"><button data-v="rig" aria-pressed="true">an Versuchsstand angepasst</button><button data-v="sim" aria-pressed="false">nur Simulation</button></span>
+      <span>Messung</span><span class="seg" id="xFrSeg"></span>
+    </div>
+    <div class="grid">
+      <section class="panel">
+        <h2>Schnitte durch eine Messung</h2>
+        <p class="sub" id="xInfo"></p>
+        <div class="mat" id="xMat"></div>
+        <div class="key"><span>0</span><span class="bar"></span><span>100 % Gas</span><span style="margin-left:auto">-- Kugeln laut Roboter</span></div>
+      </section>
+      <section class="panel">
+        <h2>Ergebnis auf der Messreihe</h2>
+        <p class="sub" id="xRankInfo"></p>
+        <div class="rank" id="xRank"></div>
+        <div class="scroll" style="margin-top:14px"><table id="xTab"></table></div>
+      </section>
+    </div>
+    <section class="panel" style="margin-top:16px">
+      <h2>Korrelation entlang der Messreihe</h2>
+      <p class="sub">Jede Linie ein Verfahren (gleitendes Mittel über 7 Messungen), Punkte = einzelne Messungen. Graue Lücke = verworfene Messungen.</p>
+      <div class="fig" id="xSer" style="height:260px"></div>
+      <div class="legend" id="xLeg"></div>
+    </section>
+    <div class="grid2">
+      <section class="panel">
+        <h2>Datenqualität und Aufbereitung</h2>
+        <div class="ring"><div id="xRing"></div><ul class="facts" id="xFacts"></ul></div>
+      </section>
+      <section class="panel">
+        <h2>Anpassung des Trainings</h2>
+        <p class="sub">Validierungs-Korrelation beim Nachtrainieren auf simulierten Versuchsstand-Daten (Start: Netz aus der allgemeinen Simulation).</p>
+        <div class="fig" id="xTrn" style="height:220px"></div>
+        <ul class="facts" id="xAdapt" style="margin-top:8px"></ul>
+      </section>
+    </div>
+    <p class="note" id="xSetup"></p>
+  </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
 <script src="compare.js"></script>
 <script src="examples.js"></script>
+<script src="exp.js"></script>
 <script>
 {
 const S={snr:null,set:"sub",ex:0,m3:"tss",iso:25};
+const V={view:"sim"};
 let M,E,vols={},inside;
+let X,XS={net:"rig",fr:0},xv={},xin;
 const COL=id=>`var(--m-${id})`;
 const cssCol=id=>getComputedStyle(document.documentElement).getPropertyValue(`--m-${id}`).trim().replace(/light-dark\(([^,]+),([^)]+)\)/,(m,a,b)=>matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark"?b.trim():a.trim());
 const GAS=[[230,232,238],[143,186,240],[37,125,224],[14,61,126]];
@@ -158,17 +212,18 @@ function init(){
   iso.oninput=()=>{S.iso=+iso.value;draw3d()};
   document.getElementById("leg").innerHTML=M.methods.map(m=>`<span><i class="sw" style="background:${COL(m.id)}"></i>${m.label}</span>`).join("");
   document.getElementById("setup").textContent=`Testdaten: ${M.n} Beispiele, je 1–5 kugelförmige Gasblasen (Ø 8–30 mm), simuliert auf dem feineren FEM-Netz „${M.mesh}“ (Training und klassisches Modell: inverses Netz, kein inverse crime). Gleiches Rauschen für alle Verfahren. Regularisierung je SNR auf einem eigenen Validierungsdatensatz (40 Beispiele, Vorwärtsnetz) gewählt: One-step λ = ${lamTxt(M.lam_os)}, Gauss–Newton λ = ${lamTxt(M.lam_gn)}; U-Net-Eingabe immer One-step mit λ = 3·10⁻⁴; ${M.gn_iter} Iterationen mit σ ≤ σ_Wasser${M.gn_n?`, wegen Rechenzeit nur auf den ersten ${M.gn_n} Testbeispielen`:""}. Gasfraktion auf 32³ Voxeln (3,9 × 3,9 × 5,8 mm), Metriken gewichtet mit dem Rohr-Anteil je Voxel. Rechenzeiten auf der CPU, nur relativ vergleichbar.`;
-  const ro=new ResizeObserver(()=>{drawRad();drawTrain()});ro.observe(document.getElementById("rad"));
+  const ro=new ResizeObserver(()=>{if(V.view==="sim"){drawRad();drawTrain()}else xFigs()});ro.observe(document.getElementById("rad"));ro.observe(document.getElementById("xSer"));
+  if(window.EXP)xInit();
   render();
 }
-function render(){stats();drawMat();draw3d();drawRad();drawTrain()}
+function render(){if(V.view!=="sim")return;stats();drawMat();draw3d();drawRad();drawTrain()}
 
 function vals(id,key){const a=M.metrics[id][S.snr]?.[key];if(!a)return[];const n=S.set==="sub"&&M.gn_n?M.gn_n:a.length;return a.slice(0,n).filter(v=>v!=null)}
 function stats(){
   const ms=M.methods.filter(m=>M.metrics[m.id][S.snr]);
   const rows=ms.map(m=>({m,cc:vals(m.id,"cc"),re:vals(m.id,"re"),mse:vals(m.id,"mse"),ve:vals(m.id,"vol_err"),sec:M.metrics[m.id][S.snr].sec}));
   const best=[...rows].sort((a,b)=>mean(b.cc)-mean(a.cc));
-  const b=best[0],learned=["tss","fno","unet"],isL=learned.includes(b.m.id);
+  const b=best[0],learned=["tss","convnet","fno","unet"],isL=learned.includes(b.m.id);
   const other=best.find(r=>learned.includes(r.m.id)!==isL)||best[1]||b;
   const n=rows[0].cc.length;
   document.getElementById("verdict").textContent=`${b.m.label} rekonstruiert die Blasen am besten: mittlere Korrelation ${fmt(mean(b.cc),2)} gegenüber ${fmt(mean(other.cc),2)} für ${other.m.label}, ${isL?"das beste klassische":"das beste gelernte"} Verfahren (${n} Testbeispiele, ${S.snr} dB). `+
@@ -242,6 +297,7 @@ function drawMat(){
 
 function draw3d(){
   document.getElementById("isoO").textContent=S.iso+" %";
+  if(!window.Plotly){document.getElementById("p3d").innerHTML=`<p class="sub">3D-Ansicht braucht plotly.js (Internetverbindung).</p>`;return}
   const arr=vol(S.m3==="truth"?"truth":`${S.m3}_${S.snr}`),[nz,ny,nx]=E.shape,R=E.R;
   const X=[],Y=[],Z=[],V=[];
   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const o=(k*ny+j)*nx+i;X.push(-R+(i+.5)*2*R/nx);Y.push(-R+(j+.5)*2*R/ny);Z.push(E.z0+(k+.5)*(E.z1-E.z0)/nz);V.push(arr?arr[o]/255:0)}
@@ -255,6 +311,7 @@ function draw3d(){
   Plotly.react(gd,tr,{showlegend:false,margin:{l:0,r:0,t:0,b:0},paper_bgcolor:"rgba(0,0,0,0)",font:{family:"Inter",color:ink,size:12},scene:{xaxis:ax("x [mm]"),yaxis:ax("y [mm]"),zaxis:ax("z [mm]"),aspectmode:"data",camera:cam}},{displaylogo:false,responsive:true});
 }
 
+const dodge=(ys,gap=15)=>{const o=ys.map((y,i)=>[y,i]).sort((a,b)=>a[0]-b[0]),r=[];o.forEach(([y,i],k)=>{const v=k?Math.max(y,r[o[k-1][1]]+gap):y;r[i]=v});return r};
 function svgAxes(W,H,m,xl,yl,xt,yt,X,Y){let s="";
   yt.forEach(v=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
   xt.forEach(v=>s+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`);
@@ -278,14 +335,129 @@ function drawTrain(){
   const box=document.getElementById("trn");if(!M)return;
   const T=M.training,ids=Object.keys(T);
   if(!ids.length){box.innerHTML=`<p class="sub">Keine Trainingsprotokolle gefunden.</p>`;return}
-  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:110,t:10,b:34};
+  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:150,t:10,b:34};
   const ne=Math.max(...ids.map(k=>T[k].length));
   const X=e=>m.l+(e-1)/Math.max(1,ne-1)*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);
   const xt=[1,...[5,10,15,20,25,30,35,40,50,60].filter(v=>v<ne),ne];
   let s=svgAxes(W,H,m,"Epoche","Val.-CC",xt,[0,.25,.5,.75,1],X,Y);
-  ids.forEach(k=>{const a=T[k],last=a[a.length-1];const lab=M.methods.find(x=>x.id===k)?.label||k;
-    s+=`<polyline fill="none" stroke="${COL(k)}" stroke-width="2.2" points="${a.map(p=>X(p.e)+","+Y(p.cc)).join(" ")}"/><text x="${X(last.e)+6}" y="${Y(last.cc)+4}" style="fill:${COL(k)}">${lab} ${last.cc.toFixed(2)}</text>`});
+  const ly=dodge(ids.map(k=>Y(T[k][T[k].length-1].cc)+4));
+  ids.forEach((k,j)=>{const a=T[k],last=a[a.length-1];const lab=M.methods.find(x=>x.id===k)?.label||k;
+    s+=`<polyline fill="none" stroke="${COL(k)}" stroke-width="2.2" points="${a.map(p=>X(p.e)+","+Y(p.cc)).join(" ")}"/><text x="${X(ne)+6}" y="${ly[j]}" style="fill:${COL(k)}">${lab} ${last.cc.toFixed(2)}</text>`});
   box.innerHTML=`<svg>${s}</svg>`;
+}
+
+// ================================================================ experiment view
+function xInit(){
+  X=window.EXP;xin=dec(X.ex.inside);
+  document.getElementById("viewBar").hidden=false;
+  document.querySelectorAll("#viewSeg button").forEach(b=>b.onclick=()=>{V.view=b.dataset.v;document.querySelectorAll("#viewSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    document.getElementById("vSim").hidden=V.view!=="sim";document.getElementById("vExp").hidden=V.view!=="exp";V.view==="sim"?render():xRender()});
+  const segBtns=(id,items,key,cb)=>{const el=document.getElementById(id);el.innerHTML=items.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(XS[key])===String(v)}">${l}</button>`).join("");
+    el.querySelectorAll("button").forEach(b=>b.onclick=()=>{XS[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));cb()})};
+  segBtns("xNetSeg",[["rig","an Versuchsstand angepasst"],["sim","nur Simulation"]],"net",xRender);
+  segBtns("xFrSeg",X.ex.idx.map((ix,i)=>[i,"#"+X.ex.frame[i]]),"fr",xMat);
+  if(location.hash==="#exp")setTimeout(()=>document.querySelector('#viewSeg button[data-v="exp"]').click(),0);
+  if(!X.methods.some(m=>m.group==="rig")){XS.net="sim";document.getElementById("xNetSeg").hidden=true;document.getElementById("xNetSeg").previousElementSibling.hidden=true}
+}
+const xMethods=()=>X.methods.filter(m=>m.group==="classic"||m.group===XS.net);
+const xCol=m=>COL(m.base||m.id);
+function xRender(){xStats();xMat();xFigs();xQuality()}
+function xFigs(){if(V.view!=="exp")return;xSeries();xTrain()}
+function xv_(id){const k=XS.fr+"|"+id;if(!(k in xv)){const b=X.ex.vol[XS.fr][id];xv[k]=b?dec(b):null}return xv[k]}
+function xStats(){
+  const ms=xMethods(),rows=ms.map(m=>{const d=X.metrics[m.id];return {m,cc:d.cc.filter(v=>v!=null),re:d.re.filter(v=>v!=null),mse:d.mse,ve:d.vol_err.filter(v=>v!=null),sec:d.sec}});
+  const best=[...rows].sort((a,b)=>mean(b.cc)-mean(a.cc)),b=best[0];
+  const cls=rows.filter(r=>r.m.group==="classic").sort((a,b)=>mean(b.cc)-mean(a.cc))[0];
+  const rig=X.methods.filter(m=>m.group==="rig"),sim=X.methods.filter(m=>m.group==="sim");
+  const gain=rig.length&&sim.length?` Die Anpassung hebt die mittlere Korrelation der Netze von ${fmt(mean(sim.map(m=>mean(X.metrics[m.id].cc))),2)} auf ${fmt(mean(rig.map(m=>mean(X.metrics[m.id].cc))),2)}.`:"";
+  document.getElementById("verdict").textContent=`Messreihe am Versuchsstand (${X.n} Messungen, 3 Kugeln Ø 25 mm): ${b.m.label}${b.m.group==="sim"?" (nur Simulation)":""} trifft die Kugeln am besten, mittlere Korrelation ${fmt(mean(b.cc),2)}`+(cls&&cls!==b?` gegenüber ${fmt(mean(cls.cc),2)} für ${cls.m.label}.`:".")+gain;
+  document.getElementById("figs").innerHTML=best.slice(0,4).map(r=>`<div><b>${fmt(mean(r.cc),2)}</b><span>CC ${r.m.label}</span></div>`).join("");
+  const strip=(key,lo,hi,d,label,inv)=>{const Xp=v=>((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100).toFixed(2)+"%";
+    const ord=[...rows].sort((a,b)=>inv?mean(a[key])-mean(b[key]):mean(b[key])-mean(a[key]));
+    return `<div class="metric"><h3>${label}<span>${inv?"kleiner ist besser":"größer ist besser"}</span></h3>`+ord.map(r=>`<div class="row"><span>${r.m.label}</span><span class="t">${r[key].map(v=>`<i style="left:${Xp(v)};background:${xCol(r.m)}"></i>`).join("")}<b style="left:${Xp(mean(r[key]))};background:${xCol(r.m)}"></b></span><span class="v">${fmt(mean(r[key]),d)}</span></div>`).join("")+
+    `<div class="row" style="height:16px"><span></span><span style="display:flex;justify-content:space-between;color:var(--mute)"><span>${lo}</span><span>${hi}</span></span><span></span></div></div>`};
+  document.getElementById("xRank").innerHTML=strip("cc",-.2,1,2,"Korrelation (CC)",false);
+  document.getElementById("xRankInfo").textContent=`${X.n} Messungen. Netze ${XS.net==="rig"?"nach Anpassung an den Versuchsstand":"nur mit der allgemeinen Simulation trainiert"}. Striche = einzelne Messungen, Balken = Mittelwert.`;
+  const base=[...new Set(X.methods.map(m=>m.base||m.id))];
+  const cc=id=>X.metrics[id]?mean(X.metrics[id].cc.filter(v=>v!=null)):null;
+  const tr=base.map(k=>{const m=X.methods.find(x=>(x.base||x.id)===k),rid=X.methods.find(x=>x.id===k)?k:null,sid=X.methods.find(x=>x.id===k+"_sim")?k+"_sim":null,use=XS.net==="sim"&&sid?sid:(rid||sid),d=X.metrics[use];
+    return {k,label:m.label,a:rid&&m.group!=="classic"?cc(rid):null,s:sid?cc(sid):null,c:m.group==="classic"?cc(k):null,re:mean(d.re.filter(v=>v!=null)),ve:med(d.vol_err.filter(v=>v!=null)),sec:d.sec}});
+  document.getElementById("xTab").innerHTML=`<tr><th>Verfahren</th><th>CC angepasst</th><th>CC nur Sim.</th><th>RE</th><th>Vol.-Fehler (Med.)</th><th>Zeit</th></tr>`+
+    tr.map(r=>`<tr><td><span style="display:inline-flex;gap:6px;align-items:center"><i class="sw" style="background:${COL(r.k)}"></i>${r.label}</span></td><td>${r.c!=null?fmt(r.c,3):fmt(r.a,3)}</td><td>${r.c!=null?"–":fmt(r.s,3)}</td><td>${fmt(r.re,2)}</td><td>${(r.ve*100>0?"+":"")+fmt(r.ve*100,0)} %</td><td>${r.sec<1?fmt(r.sec*1e3,0)+" ms":fmt(r.sec,0)+" s"}</td></tr>`).join("");
+  document.getElementById("xLeg").innerHTML=ms.map(m=>`<span><i class="sw" style="background:${xCol(m)}"></i>${m.label}</span>`).join("");
+}
+function xMat(){
+  const g=X.ex,[nz,ny,nx]=g.shape,dz=(g.z1-g.z0)/nz,c=g.centres[XS.fr],R=g.R;
+  const zi=z=>Math.max(0,Math.min(nz-1,Math.floor((z-g.z0)/dz)));
+  const inRoi=c.filter(p=>p[2]>g.z0-12.5&&p[2]<g.z1+12.5).sort((a,b)=>b[2]-a[2]);
+  let hz=[...new Set(inRoi.map(p=>zi(p[2])))];
+  for(const z of g.ring_z.map(zi))if(hz.length<3&&!hz.includes(z))hz.push(z);
+  hz=hz.slice(0,3).sort((a,b)=>b-a);
+  const ref=inRoi[0]||c[0],yi=Math.max(0,Math.min(ny-1,Math.floor((ref[1]+R)/(2*R)*ny)));
+  const rows=[{id:"truth",label:"Wahrheit (Roboter)",col:"var(--ink)"},...xMethods().map(m=>({id:m.id,label:m.label,col:xCol(m)}))];
+  const el=document.getElementById("xMat");
+  let h=`<span></span>`+hz.map(i=>`<span class="h">z = ${(g.z0+(i+.5)*dz).toFixed(0)} mm</span>`).join("")+`<span class="h">Längsschnitt y = ${(-R+(yi+.5)*2*R/ny).toFixed(0)} mm</span>`;
+  rows.forEach(r=>{h+=`<span class="lab"><i class="sw" style="background:${r.col}"></i><span>${r.label}</span></span>`;for(let k=0;k<4;k++)h+=`<span style="position:relative;display:block" data-r="${r.id}" data-c="${k}"><canvas></canvas></span>`});
+  el.innerHTML=h;el.style.setProperty("--vr",(2*R/(g.z1-g.z0)).toFixed(3)+"fr");
+  const fi=X.ex.idx[XS.fr],cc=xMethods().map(m=>X.metrics[m.id].cc[fi]);
+  document.getElementById("xInfo").textContent=`Messung #${g.frame[XS.fr]} (${X.stamps?.[fi]?.split(" ")[0]||""}): Kugelmittelpunkte z = ${c.map(p=>p[2].toFixed(0)).join(", ")} mm, ${inRoi.length} von 3 im Bildbereich (z ${g.z0.toFixed(0)} … ${g.z1.toFixed(0)} mm). ${g.ok[XS.fr].filter(Boolean).length} von 64 Elektroden nutzbar.`;
+  el.querySelectorAll("[data-r]").forEach(span=>{const id=span.dataset.r,k=+span.dataset.c,cv=span.firstChild,arr=xv_(id);
+    const paintX=(kind,idx)=>{const w=nx,hh=kind==="h"?ny:nz;cv.width=w;cv.height=hh;const ctx=cv.getContext("2d"),im=ctx.createImageData(w,hh);
+      for(let j=0;j<hh;j++)for(let i=0;i<w;i++){const o=kind==="h"?(idx*ny+(ny-1-j))*nx+i:((nz-1-j)*ny+idx)*nx+i;const col=arr?gcol(arr[o]/255):[200,200,200],p=(j*w+i)*4;im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=xin[o]>8?255:0}
+      ctx.putImageData(im,0,0)};
+    let sv="";const r0=12.5;
+    if(k<3){paintX("h",hz[k]);const z=g.z0+(hz[k]+.5)*dz;c.forEach(b=>{const d=z-b[2];if(Math.abs(d)<r0){const r=Math.sqrt(r0*r0-d*d);sv+=`<circle cx="${(b[0]+R)/(2*R)*100}" cy="${(R-b[1])/(2*R)*100}" r="${r/(2*R)*100}"/>`}})}
+    else{cv.style.aspectRatio=`${2*R}/${g.z1-g.z0}`;paintX("v",yi);const y=-R+(yi+.5)*2*R/ny,H=g.z1-g.z0;c.forEach(b=>{const d=y-b[1];if(Math.abs(d)<r0){const r=Math.sqrt(r0*r0-d*d);sv+=`<ellipse cx="${(b[0]+R)/(2*R)*100}" cy="${(g.z1-b[2])/H*100}" rx="${r/(2*R)*100}" ry="${r/H*100}"/>`}})}
+    span.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke">${sv}</g></svg>`);
+    if(id!=="truth"){const v=X.metrics[id].cc[fi];span.title=`CC ${fmt(v,2)}`}});
+}
+function xSeries(){
+  const box=document.getElementById("xSer");if(!X||!box.clientWidth)return;
+  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:12,t:10,b:34},fr=X.frame,f0=0,f1=Math.max(...fr);
+  const Xp=v=>m.l+(v-f0)/(f1-f0)*(W-m.l-m.r),Yp=v=>H-m.b-(Math.max(-.2,v)+.2)/1.2*(H-m.t-m.b);
+  let s=svgAxes(W,H,m,"Messung Nr. (Zeit →)","CC",[0,20,40,60,80,100,120,140].filter(v=>v<=f1),[0,.25,.5,.75,1],Xp,Yp);
+  // gaps (frames not used)
+  const set=new Set(fr);for(let f=0;f<=f1;f++)if(!set.has(f))s+=`<rect x="${Xp(f-.5)}" y="${m.t}" width="${Math.max(1,Xp(f+.5)-Xp(f-.5))}" height="${H-m.t-m.b}" fill="var(--line)" opacity=".7"/>`;
+  xMethods().forEach(mm=>{const cc=X.metrics[mm.id].cc,col=xCol(mm);
+    cc.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${Xp(fr[i])}" cy="${Yp(v)}" r="2" fill="${col}" opacity=".3"/>`});
+    const segs=[...new Set(X.segment)];segs.forEach(sg=>{const ii=cc.map((_,i)=>i).filter(i=>X.segment[i]===sg&&cc[i]!=null);const pts=ii.map((i,k)=>{const w=ii.slice(Math.max(0,k-3),k+4).map(j=>cc[j]);return Xp(fr[i])+","+Yp(mean(w))});
+      if(pts.length>1)s+=`<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${pts.join(" ")}"/>`})});
+  box.innerHTML=`<svg>${s}</svg>`;
+}
+function xTrain(){
+  const box=document.getElementById("xTrn");if(!X||!box.clientWidth)return;const T=X.training,ids=Object.keys(T);
+  if(!ids.length){box.innerHTML=`<p class="sub">Noch keine angepassten Netze.</p>`;return}
+  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:150,t:10,b:34},ne=Math.max(...ids.map(k=>T[k].length));
+  const Xp=e=>m.l+(e-1)/Math.max(1,ne-1)*(W-m.l-m.r),Yp=v=>H-m.b-v*(H-m.t-m.b);
+  let s=svgAxes(W,H,m,"Epoche (Nachtraining)","Val.-CC",[...new Set([1,5,10,15,20,ne].filter(v=>v<=ne))],[0,.25,.5,.75,1],Xp,Yp);
+  const ly=dodge(ids.map(k=>Yp(T[k][T[k].length-1].cc)+4));
+  ids.forEach((k,j)=>{const a=T[k],l=a[a.length-1],lab=X.methods.find(x=>x.id===k)?.label||k;s+=`<polyline fill="none" stroke="${COL(k)}" stroke-width="2.2" points="${a.map(p=>Xp(p.e)+","+Yp(p.cc)).join(" ")}"/><text x="${Xp(ne)+6}" y="${ly[j]}" style="fill:${COL(k)}">${lab} ${l.cc.toFixed(2)}</text>`});
+  box.innerHTML=`<svg>${s}</svg>`;
+}
+function xQuality(){
+  // electrode rings: top 16, middle 32, bottom 16; colour = usable in all frames / some / never
+  const ok=X.ex.ok,n=ok.length,frac=[...Array(64).keys()].map(e=>ok.reduce((a,o)=>a+(o[e]?1:0),0)/n);
+  const flaky=new Set(X.flaky||[]);
+  let s=`<svg viewBox="-75 -75 150 150" role="img" aria-label="Elektrodenzustand">`;
+  [[48,16,30,"unten"],[0,32,52,"Mitte"],[32,16,68,"oben"]].forEach(([o,cnt,r])=>{s+=`<circle r="${r}" fill="none" stroke="var(--line)"/>`;
+    for(let i=0;i<cnt;i++){const e=o+i,a=2*Math.PI*i/cnt,f=frac[e],c=flaky.has(e)?"#c0392b":f>.99?"var(--m-unet)":f>0?"#e8a33c":"#c0392b";s+=`<circle class="e" cx="${(r*Math.cos(a)).toFixed(1)}" cy="${(-r*Math.sin(a)).toFixed(1)}" r="${cnt===32?3.2:4}" fill="${c}"><title>Elektrode ${e}: ${flaky.has(e)?"wackelt, verworfen":f>.99?"nutzbar":f>0?"nur in einem Teil der Messungen":"nicht nutzbar"}</title></circle>`}});
+  s+=`<line x1="74" y1="0" x2="58" y2="0" stroke="var(--mute)" stroke-width=".8"/></svg>`;
+  document.getElementById("xRing").innerHTML=s+`<div class="legend" style="flex-direction:column;gap:2px"><span><i class="sw" style="background:var(--m-unet)"></i>nutzbar</span><span><i class="sw" style="background:#e8a33c"></i>nur in einem Abschnitt</span><span><i class="sw" style="background:#c0392b"></i>verworfen</span><span style="margin-top:4px">Ringe von innen: unten (48–63), Mitte (0–31), oben (32–47); Strich = Elektrode 0/32/48</span></div>`;
+  const fem=X.fem||[],seg=[...new Set(X.segment)];
+  const facts=[
+    `Phase jedes Frequenzkanals springt von Messung zu Messung (Bildstart nicht synchron zum Generator) → je Kanal auf die Referenz gedreht.`,
+    `Elektrodenkontakte wechseln während der Reihe: ${X.flaky?.length?`Elektroden ${X.flaky.join(", ")} schalten ständig und werden verworfen; `:""}Zustandswechsel teilen die Reihe in ${seg.length} Abschnitte (${seg.map(g=>{const f=X.frame.filter((_,i)=>X.segment[i]===g);return `#${f[0]}–${f[f.length-1]}`}).join(", ")}).`,
+    `Die einzelne Leermessung (12:12 Uhr) weicht von späteren Messungen um 3–17 % von |V₀| ab, eine Kugel ändert die Daten nur um ~1 % → Referenz = Mittel des Abschnitts, linearer Drift je Messwert entfernt, mittleres Kugelfeld aus der Simulation wieder addiert.`,
+    fem.length?`Messung vs. FEM-Simulation der Roboterpositionen: Korrelation ${fem.map(f=>fmt(f.cc,2)).join(" / ")}, Amplitude gemessen/simuliert ${fem.map(f=>fmt(f.amp,2)).join(" / ")} → Modell und Kalibrierung passen ohne Skalierung.`:"",
+    `Lage Platte → Sensor: Drehung ${X.theta}°, Höhenversatz ${X.z0>0?"+":""}${X.z0} mm, gewählt per FEM-Abgleich (unabhängig von den Rekonstruktionsverfahren)`+(X.calib?.length?`; Kandidaten ${X.calib.map(c=>`${c.theta}°/${c.z0>0?"+":""}${c.z0} mm: ${c.cc.map(v=>fmt(v,2)).join(" / ")}`).join(", ")}.`:".")].filter(Boolean);
+  document.getElementById("xFacts").innerHTML=facts.map(f=>`<li>${f}</li>`).join("");
+  const tu=X.tune;
+  document.getElementById("xAdapt").innerHTML=[
+    `Neue Trainingsdaten: 6000 Simulationen mit 3 nichtleitenden Kugeln Ø 22–28 mm, Mittelpunkt r ≤ 50 mm, z = −135 … +115 mm, Rohrlänge 400 mm.`,
+    `Ausfall einzelner Elektroden (zufällig 1–16, benachbart oder verstreut, plus die Masken der Messreihe), Daten je Kanal neu referenziert wie die Messung.`,
+    `Rauschen wie gemessen: weiß 30–50 dB plus 1,5 % Verstärkungsfehler je Elektrode und je Kanal.`,
+    tu?`Klassische Verfahren: λ auf simulierten Versuchsstand-Daten gewählt (One-step ${tu.best?.onestep}, Gauss–Newton ${tu.best?.gn}).`:""].filter(Boolean).map(f=>`<li>${f}</li>`).join("");
+  document.getElementById("xSetup").textContent=`Messreihe Dataset1 (28.10., 141 Messungen, ${X.n} ausgewertet), Wahrheit = vom Roboter protokollierte Kugelpositionen (x, y, Höhe) nach Lagekalibrierung, Kugeln Ø 25 mm. Alle Verfahren bekommen denselben Datenvektor auf den nutzbaren Elektroden. Metriken auf 32³ Voxeln im Bereich z ${X.ex.z0.toFixed(0)} … ${X.ex.z1.toFixed(0)} mm; Kugeln außerhalb tragen nicht bei. Gauss–Newton mit ${X.gn_iter} Iterationen.`;
 }
 }
 </script>

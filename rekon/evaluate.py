@@ -4,6 +4,7 @@ evaluate.py - compare learned and classical 3D EIT reconstructions on the same n
 
 Methods
     tss       TSS-ConvNet (voltages -> volume)                         runs/tss/best.pt
+    convnet   plain CNN (conv + max-pool encoder, same decoder as TSS)  runs/convnet/best.pt
     fno       Fourier Neural Operator (voltages -> volume)             runs/fno/best.pt
     unet      U-Net post-processing of the linear Tikhonov image       runs/unet/best.pt
     gn        Gauss-Newton + Tikhonov prior, 4 it., sigma <= sigma_w   (classical.py)
@@ -66,8 +67,8 @@ def main():
 
     ap = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ap.add_argument("--test", default=str(HERE / "data" / "test"))
-    ap.add_argument("--runs", nargs="*", default=["tss=runs/tss/best.pt", "fno=runs/fno/best.pt",
-                                                  "unet=runs/unet/best.pt"])
+    ap.add_argument("--runs", nargs="*", default=["tss=runs/tss/best.pt", "convnet=runs/convnet/best.pt",
+                                                  "fno=runs/fno/best.pt", "unet=runs/unet/best.pt"])
     ap.add_argument("--snr", type=float, nargs="+", default=[60.0, 40.0])
     ap.add_argument("--lam-os", default="60:3e-4,40:3e-2",
                     help="lambda one-step Tikhonov per SNR 'snr:lam,...' (tuned with classical.py on data/val)")

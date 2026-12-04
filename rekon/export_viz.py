@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 
-LABEL = {"tss": "TSS-ConvNet", "fno": "FNO", "unet": "U-Net post-proc.", "gn": "GN + Tikhonov",
+LABEL = {"tss": "TSS-ConvNet", "convnet": "CNN", "fno": "FNO", "unet": "U-Net post-proc.", "gn": "GN + Tikhonov",
          "onestep": "One-step Tikhonov"}
-ORDER = ["tss", "fno", "unet", "gn", "onestep"]
+ORDER = ["tss", "convnet", "fno", "unet", "gn", "onestep"]
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
                                        sec=round(d["sec_per_sample"], 4))
                              for snr, d in m["methods"][k].items()} for k in methods},
                 training={}, preview=a.preview)
-    for k in ("tss", "fno", "unet"):
+    for k in ("tss", "convnet", "fno", "unet"):
         f = Path(a.runs) / k / "log.json"
         if f.exists():
             comp["training"][k] = [dict(e=x["epoch"], tr=round(x["train_mse"], 7), va=round(x["val_mse"], 7),

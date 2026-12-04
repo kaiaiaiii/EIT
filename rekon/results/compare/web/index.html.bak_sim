@@ -1,0 +1,291 @@
+<title>EIT Rekonstruktionsvergleich</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: method comparison for the EIT group
+   IDEA engineering datasheet, same family as the single-run page: cobalt strip, ruled panels
+   PICTURE slice matrix: rows = truth + every method, columns = horizontal slices at the rings + vertical cut
+   COLOUR white / ink, cobalt strip, one fixed hue per method, gas map grey -> deep blue
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT laptop: strip with verdict + figures; slice matrix (wide) | ranking; then 3D, CC vs radius, training; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#5a6070,#9aa1b5);--line:light-dark(#d9deea,#252b40);--zone:light-dark(#eef2ff,#121933);--cob:#1240e0;--m-tss:#1240e0;--m-convnet:#8a3ffc;--m-fno:#e8590c;--m-unet:#0c9b7a;--m-gn:light-dark(#2b2f3a,#d6d9e3);--m-onestep:#9aa1b5}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.strip{background:var(--cob);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:20px}
+.in{max-width:1400px;margin:auto}
+.strip .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:end}
+h1{font:600 clamp(28px,3.4vw,42px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.strip p{margin:0;max-width:64ch;opacity:.93}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25)}
+.figs div{background:var(--cob);padding:8px 10px}
+.figs b{display:block;font:600 22px/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;opacity:.85}
+main{max-width:1400px;margin:auto;padding-block:14px 40px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:8px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px;font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 14px Inter,sans-serif;border:0;background:transparent;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--cob);color:#fff}
+.seg button:focus-visible,input:focus-visible{outline:2px solid var(--m-fno);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.panel h2{font:600 16px/1.25 "Space Grotesk",sans-serif;margin:0 0 2px}
+.sub{font-size:13px;color:var(--mute);margin:0 0 10px}
+.mat{display:grid;grid-template-columns:8.5em repeat(3,minmax(0,1fr)) minmax(0,var(--vr,.67fr));gap:4px 6px;align-items:center}
+.mat .h{font-size:13px;color:var(--mute);text-align:center;line-height:1.2}
+.mat .lab{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;line-height:1.2}
+.mat .lab small{display:block;font-weight:400;color:var(--mute)}
+.mat canvas{width:100%;aspect-ratio:1;display:block;border-radius:3px;background:var(--zone);image-rendering:auto}
+.mat canvas.v{aspect-ratio:auto;height:100%}
+.sw{width:10px;height:10px;border-radius:2px;flex:none}
+.key{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:10px}
+.bar{height:10px;flex:1;max-width:260px;border-radius:2px;background:linear-gradient(90deg,#e6e8ee,#8fbaf0,#257de0,#0e3d7e)}
+.rank{display:grid;gap:12px}
+.metric h3{font:600 14px Inter,sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.metric h3 span{font-weight:400;color:var(--mute);font-size:13px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px;height:26px}
+.row .t{position:relative;height:22px;border-bottom:1px solid var(--line)}
+.row .t i{position:absolute;top:7px;width:4px;height:8px;border-radius:1px;opacity:.28;transform:translateX(-2px)}
+.row .t b{position:absolute;top:2px;width:3px;height:18px;transform:translateX(-1.5px);border-radius:1px}
+.row>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.best{font-weight:700}
+.scroll{overflow-x:auto}
+#p3d{height:420px}
+.fig{position:relative;height:300px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:110ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+label.sl{display:inline-flex;gap:8px;align-items:center}
+input[type=range]{accent-color:var(--cob);width:140px}
+@media(max-width:1000px){.strip .in,.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mat{grid-template-columns:5.5em repeat(3,minmax(0,1fr)) minmax(0,var(--vr,.67fr));gap:3px}.mat .lab small{display:none}.row{grid-template-columns:7em minmax(0,1fr) 3.8em}th,td{padding:6px 4px;font-size:13px}}
+</style>
+
+<header class="strip pad"><div class="in">
+  <div><h1>Rekonstruktionsvergleich 3D-EIT</h1><p id="verdict">Lade Ergebnisse …</p></div>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<main class="pad">
+  <div class="ctl">
+    <span>SNR</span><span class="seg" id="snrSeg"></span>
+    <span>Testmenge</span><span class="seg" id="setSeg"><button data-v="sub" aria-pressed="true">GN-Teilmenge</button><button data-v="all" aria-pressed="false">alle</button></span>
+    <span>Beispiel</span><span class="seg" id="exSeg"></span>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Schnitte durch ein Testbeispiel</h2>
+      <p class="sub" id="exInfo"></p>
+      <div class="mat" id="mat"></div>
+      <div class="key"><span>0</span><span class="bar"></span><span>100 % Gas</span><span style="margin-left:auto">-- wahre Blasen</span></div>
+    </section>
+    <section class="panel">
+      <h2>Rangfolge auf den Testdaten</h2>
+      <p class="sub" id="rankInfo"></p>
+      <div class="rank" id="rank"></div>
+      <div class="scroll" style="margin-top:14px"><table id="tab"></table></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>3D-Ansicht</h2>
+      <p class="sub">Isofläche der rekonstruierten Gasfraktion, graue Kugeln = wahre Blasen.</p>
+      <div class="ctl" style="border:0;padding:0 0 8px;margin:0"><span class="seg" id="m3Seg"></span><label class="sl">Isowert <input type="range" id="iso" min="10" max="60" value="25"><output id="isoO"></output></label></div>
+      <div id="p3d"></div>
+    </section>
+    <section class="panel">
+      <h2 id="radT">Korrelation gegen Lage der zentralsten Blase</h2>
+      <p class="sub">Jeder Punkt ein Testbeispiel. Links: mindestens eine Blase nahe der Rohrachse, wo die Sensitivität am kleinsten ist.</p>
+      <div class="fig" id="rad"></div>
+      <div class="legend" id="leg"></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>Training</h2>
+    <p class="sub">Validierungs-Korrelation je Epoche (5 % der Trainingsdaten, inverses Netz, SNR 40–80 dB).</p>
+    <div class="fig" id="trn" style="height:240px"></div>
+  </section>
+  <p class="note" id="setup"></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<script src="compare.js"></script>
+<script src="examples.js"></script>
+<script>
+{
+const S={snr:null,set:"sub",ex:0,m3:"tss",iso:25};
+let M,E,vols={},inside;
+const COL=id=>`var(--m-${id})`;
+const cssCol=id=>getComputedStyle(document.documentElement).getPropertyValue(`--m-${id}`).trim().replace(/light-dark\(([^,]+),([^)]+)\)/,(m,a,b)=>matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark"?b.trim():a.trim());
+const GAS=[[230,232,238],[143,186,240],[37,125,224],[14,61,126]];
+function gcol(t){t=Math.max(0,Math.min(1,t));const n=GAS.length-1,i=Math.min(n-1,Math.floor(t*n)),f=t*n-i;return GAS[i].map((v,k)=>Math.round(v+(GAS[i+1][k]-v)*f))}
+const dec=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2};
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const lamTxt=l=>typeof l==="object"?Object.entries(l).map(([s,v])=>`${v} (${s} dB)`).join(", "):String(l);
+const fmt=(v,d=3)=>v==null||!isFinite(v)?"–":v.toFixed(d);
+
+if(window.COMPARE&&window.EXAMPLES){M=window.COMPARE;E=window.EXAMPLES;init()}
+else document.getElementById("verdict").textContent="Noch keine Ergebnisse: python evaluate.py und python export_viz.py ausführen (schreibt compare.js und examples.js neben diese Seite).";
+
+function seg(id,items,key,cb){const el=document.getElementById(id);el.innerHTML=items.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${l}</button>`).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{S[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));cb()})}
+
+function init(){
+  S.snr=M.snr[0];
+  if(M.preview)document.querySelector("h1").insertAdjacentHTML("afterend",`<p style="background:#fff;color:#b3261e;display:inline-block;padding:2px 8px;border-radius:4px;margin:0 0 8px;font-weight:600">Vorschau mit Smoke-Test-Daten (1 Epoche, ${M.n} Beispiele), keine echten Ergebnisse</p>`);
+  inside=dec(E.inside);
+  if(!M.gn_n){S.set="all";document.getElementById("setSeg").hidden=true;document.getElementById("setSeg").previousElementSibling.hidden=true}
+  seg("snrSeg",M.snr.map(s=>[s,s+" dB"]),"snr",render);
+  seg("exSeg",E.idx.map((ix,i)=>[i,"#"+ix]),"ex",()=>{drawMat();draw3d()});
+  seg("m3Seg",[["truth","Wahrheit"],...M.methods.map(m=>[m.id,m.label.replace(" + Tikhonov","").replace(" post-proc.","")])],"m3",draw3d);
+  document.querySelectorAll("#setSeg button").forEach(b=>b.onclick=()=>{S.set=b.dataset.v;document.querySelectorAll("#setSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+  iso.oninput=()=>{S.iso=+iso.value;draw3d()};
+  document.getElementById("leg").innerHTML=M.methods.map(m=>`<span><i class="sw" style="background:${COL(m.id)}"></i>${m.label}</span>`).join("");
+  document.getElementById("setup").textContent=`Testdaten: ${M.n} Beispiele, je 1–5 kugelförmige Gasblasen (Ø 8–30 mm), simuliert auf dem feineren FEM-Netz „${M.mesh}“ (Training und klassisches Modell: inverses Netz, kein inverse crime). Gleiches Rauschen für alle Verfahren. Regularisierung je SNR auf einem eigenen Validierungsdatensatz (40 Beispiele, Vorwärtsnetz) gewählt: One-step λ = ${lamTxt(M.lam_os)}, Gauss–Newton λ = ${lamTxt(M.lam_gn)}; U-Net-Eingabe immer One-step mit λ = 3·10⁻⁴; ${M.gn_iter} Iterationen mit σ ≤ σ_Wasser${M.gn_n?`, wegen Rechenzeit nur auf den ersten ${M.gn_n} Testbeispielen`:""}. Gasfraktion auf 32³ Voxeln (3,9 × 3,9 × 5,8 mm), Metriken gewichtet mit dem Rohr-Anteil je Voxel. Rechenzeiten auf der CPU, nur relativ vergleichbar.`;
+  const ro=new ResizeObserver(()=>{drawRad();drawTrain()});ro.observe(document.getElementById("rad"));
+  render();
+}
+function render(){stats();drawMat();draw3d();drawRad();drawTrain()}
+
+function vals(id,key){const a=M.metrics[id][S.snr]?.[key];if(!a)return[];const n=S.set==="sub"&&M.gn_n?M.gn_n:a.length;return a.slice(0,n).filter(v=>v!=null)}
+function stats(){
+  const ms=M.methods.filter(m=>M.metrics[m.id][S.snr]);
+  const rows=ms.map(m=>({m,cc:vals(m.id,"cc"),re:vals(m.id,"re"),mse:vals(m.id,"mse"),ve:vals(m.id,"vol_err"),sec:M.metrics[m.id][S.snr].sec}));
+  const best=[...rows].sort((a,b)=>mean(b.cc)-mean(a.cc));
+  const b=best[0],learned=["tss","convnet","fno","unet"],isL=learned.includes(b.m.id);
+  const other=best.find(r=>learned.includes(r.m.id)!==isL)||best[1]||b;
+  const n=rows[0].cc.length;
+  document.getElementById("verdict").textContent=`${b.m.label} rekonstruiert die Blasen am besten: mittlere Korrelation ${fmt(mean(b.cc),2)} gegenüber ${fmt(mean(other.cc),2)} für ${other.m.label}, ${isL?"das beste klassische":"das beste gelernte"} Verfahren (${n} Testbeispiele, ${S.snr} dB). `+
+    `Reihenfolge: ${best.map(r=>r.m.label).join(" › ")}.`;
+  document.getElementById("figs").innerHTML=best.slice(0,4).map(r=>`<div><b>${fmt(mean(r.cc),2)}</b><span>CC ${r.m.label}</span></div>`).join("");
+  document.getElementById("rankInfo").textContent=`${n} Testbeispiele bei ${S.snr} dB. Striche = einzelne Beispiele, Balken = Mittelwert.`;
+  const strip=(key,lo,hi,d,label,unit,inv)=>{
+    const X=v=>((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100).toFixed(2)+"%";
+    const ord=[...rows].sort((a,b)=>inv?mean(a[key])-mean(b[key]):mean(b[key])-mean(a[key]));
+    return `<div class="metric"><h3>${label}<span>${inv?"kleiner ist besser":"größer ist besser"}</span></h3>`+ord.map(r=>`<div class="row"><span>${r.m.label}</span><span class="t">${r[key].map(v=>`<i style="left:${X(v)};background:${COL(r.m.id)}"></i>`).join("")}<b style="left:${X(mean(r[key]))};background:${COL(r.m.id)}"></b></span><span class="v">${fmt(mean(r[key]),d)}${unit}</span></div>`).join("")+
+      `<div class="row" style="height:16px"><span></span><span style="display:flex;justify-content:space-between;color:var(--mute)"><span>${lo}</span><span>${hi}</span></span><span></span></div></div>`};
+  document.getElementById("rank").innerHTML=strip("cc",0,1,2,"Korrelation (CC)","",false)+strip("re",0,1.5,2,"Relativer Fehler (RE)","",true);
+  const bestOf=(k,inv)=>{const v=rows.map(r=>k==="ve"?med(r.ve.map(Math.abs)):mean(r[k]));const t=inv?Math.min(...v):Math.max(...v);return v.map(x=>x===t)};
+  const bc=bestOf("cc"),bm=bestOf("mse",1),bv=bestOf("ve",1);
+  document.getElementById("tab").innerHTML=`<tr><th>Verfahren</th><th>CC ± σ</th><th>MSE ×10⁻³</th><th>Vol.-Fehler (Med.)</th><th>Zeit</th></tr>`+
+    rows.map((r,i)=>`<tr><td><span style="display:inline-flex;gap:6px;align-items:center"><i class="sw" style="background:${COL(r.m.id)}"></i>${r.m.label}</span></td><td class="${bc[i]?"best":""}">${fmt(mean(r.cc),3)} ± ${fmt(sd(r.cc),2)}</td><td class="${bm[i]?"best":""}">${fmt(mean(r.mse)*1e3,2)}</td><td class="${bv[i]?"best":""}">${(med(r.ve)*100>0?"+":"")+fmt(med(r.ve)*100,0)} %</td><td>${r.sec<1?fmt(r.sec*1e3,0)+" ms":fmt(r.sec,0)+" s"}</td></tr>`).join("");
+}
+
+function vol(key){const k=S.ex+"|"+key;if(!vols[k]){const b=E.vol[S.ex][key];vols[k]=b?dec(b):null}return vols[k]}
+function slices(){
+  const [nz,ny,nx]=E.shape,dz=(E.z1-E.z0)/nz;
+  const zi=E.ring_z.map(z=>Math.max(0,Math.min(nz-1,Math.floor((z-E.z0)/dz)))).sort((a,b)=>b-a);
+  const bb=E.bubbles[S.ex];
+  // horizontal: the layer of each ring; replace by the bubble centre layers if bubbles sit between rings
+  const cand=bb.map(b=>Math.max(0,Math.min(nz-1,Math.floor((b[2]-E.z0)/dz))));
+  const big=[...bb].sort((a,b)=>b[3]-a[3]).slice(0,3).map(b=>Math.max(0,Math.min(nz-1,Math.floor((b[2]-E.z0)/dz)))).sort((a,b)=>b-a);
+  const hz=big.length>=3?big:[...new Set([...big,...zi])].slice(0,3).sort((a,b)=>b-a);
+  const yb=[...bb].sort((a,b)=>b[3]-a[3])[0];
+  const yi=Math.max(0,Math.min(ny-1,Math.floor((yb[1]+E.R)/(2*E.R)*ny)));
+  return {hz,yi,dz,cand};
+}
+function paint(cv,arr,kind,idx){
+  const [nz,ny,nx]=E.shape;const w=kind==="h"?nx:nx,h=kind==="h"?ny:nz;
+  cv.width=w;cv.height=h;const ctx=cv.getContext("2d"),im=ctx.createImageData(w,h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const o=kind==="h"?(idx*ny+(ny-1-j))*nx+i:((nz-1-j)*ny+idx)*nx+i;
+    const inn=inside[kind==="h"?(idx*ny+(ny-1-j))*nx+i:((nz-1-j)*ny+idx)*nx+i]>8;
+    const c=arr?gcol(arr[o]/255):[200,200,200],p=(j*w+i)*4;
+    im.data[p]=c[0];im.data[p+1]=c[1];im.data[p+2]=c[2];im.data[p+3]=inn?255:0}
+  ctx.putImageData(im,0,0);
+}
+function overlay(cv,kind,val){
+  // dashed true bubble outlines drawn in an SVG over the canvas
+  const wrap=cv.parentElement,[nz,ny,nx]=E.shape,R=E.R,bb=E.bubbles[S.ex];
+  let s="";
+  if(kind==="h"){const z=E.z0+(val+.5)*(E.z1-E.z0)/nz;bb.forEach(b=>{const d=z-b[2];if(Math.abs(d)<b[3]){const r=Math.sqrt(b[3]**2-d*d);s+=`<circle cx="${(b[0]+R)/(2*R)*100}" cy="${(R-b[1])/(2*R)*100}" r="${r/(2*R)*100}"/>`}})}
+  else{const y=-R+(val+.5)*2*R/ny,H=E.z1-E.z0;bb.forEach(b=>{const d=y-b[1];if(Math.abs(d)<b[3]){const r=Math.sqrt(b[3]**2-d*d);s+=`<ellipse cx="${(b[0]+R)/(2*R)*100}" cy="${(E.z1-b[2])/H*100}" rx="${r/(2*R)*100}" ry="${r/H*100}"/>`}})}
+  wrap.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke">${s}</g></svg>`);
+}
+function drawMat(){
+  const {hz,yi,dz}=slices(),[nz,ny]=E.shape;
+  const zmm=i=>(E.z0+(i+.5)*dz).toFixed(0);
+  const yb=(-E.R+(yi+.5)*2*E.R/ny).toFixed(0);
+  const rows=[{id:"truth",label:"Wahrheit",sub:""},...M.methods.map(m=>({id:m.id,label:m.label,sub:""}))];
+  const el=document.getElementById("mat");
+  let h=`<span></span>`+hz.map(i=>`<span class="h">z = ${zmm(i)} mm</span>`).join("")+`<span class="h">Längsschnitt y = ${yb} mm</span>`;
+  rows.forEach(r=>{h+=`<span class="lab"><i class="sw" style="background:${r.id==="truth"?"var(--ink)":COL(r.id)}"></i><span>${r.label}</span></span>`;
+    for(let c=0;c<4;c++)h+=`<span style="position:relative;display:block" data-r="${r.id}" data-c="${c}"><canvas></canvas></span>`});
+  el.innerHTML=h;
+  el.style.setProperty("--vr",(2*E.R/(E.z1-E.z0)).toFixed(3)+"fr");
+  const bb=E.bubbles[S.ex];
+  document.getElementById("exInfo").textContent=`Testbeispiel #${E.idx[S.ex]}: ${bb.length} Blase${bb.length>1?"n":""}, Ø ${bb.map(b=>(2*b[3]).toFixed(0)).join(", ")} mm. Horizontale Schnitte durch die größten Blasen, Längsschnitt durch die größte. ${S.snr} dB.`;
+  el.querySelectorAll("[data-r]").forEach(span=>{
+    const id=span.dataset.r,c=+span.dataset.c,cv=span.firstChild;
+    const arr=vol(id==="truth"?"truth":`${id}_${S.snr}`);
+    if(c<3){paint(cv,arr,"h",hz[c]);overlay(cv,"h",hz[c])}
+    else{cv.style.aspectRatio=`${2*E.R}/${E.z1-E.z0}`;paint(cv,arr,"v",yi);overlay(cv,"v",yi)}
+    if(!arr)span.title="für dieses Beispiel nicht berechnet";
+  });
+}
+
+function draw3d(){
+  document.getElementById("isoO").textContent=S.iso+" %";
+  const arr=vol(S.m3==="truth"?"truth":`${S.m3}_${S.snr}`),[nz,ny,nx]=E.shape,R=E.R;
+  const X=[],Y=[],Z=[],V=[];
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const o=(k*ny+j)*nx+i;X.push(-R+(i+.5)*2*R/nx);Y.push(-R+(j+.5)*2*R/ny);Z.push(E.z0+(k+.5)*(E.z1-E.z0)/nz);V.push(arr?arr[o]/255:0)}
+  const col=S.m3==="truth"?"#257de0":cssCol(S.m3)||"#1240e0";
+  const tr=[{type:"isosurface",x:X,y:Y,z:Z,value:V,isomin:S.iso/100,isomax:1,surface:{count:1},caps:{x:{show:false},y:{show:false},z:{show:false}},colorscale:[[0,col],[1,col]],showscale:false,opacity:.85,hoverinfo:"skip",lighting:{ambient:.6,diffuse:.7}}];
+  if(S.m3!=="truth")E.bubbles[S.ex].forEach(([cx,cy,cz,r])=>{const n=12,xs=[],ys=[],zs=[];for(let a=0;a<=n;a++){const rx=[],ry=[],rz=[];for(let b=0;b<=n;b++){const u=2*Math.PI*b/n,w=Math.PI*a/n;rx.push(cx+r*Math.cos(u)*Math.sin(w));ry.push(cy+r*Math.sin(u)*Math.sin(w));rz.push(cz+r*Math.cos(w))}xs.push(rx);ys.push(ry);zs.push(rz)}tr.push({type:"surface",x:xs,y:ys,z:zs,opacity:.25,showscale:false,colorscale:[[0,"#888"],[1,"#888"]],hoverinfo:"skip"})});
+  const t=[...Array(65).keys()].map(i=>i*Math.PI/32);
+  [E.z0,E.z1,...E.ring_z].forEach((z,k)=>tr.push({type:"scatter3d",mode:"lines",x:t.map(a=>R*Math.cos(a)),y:t.map(a=>R*Math.sin(a)),z:t.map(()=>z),line:{color:k<2?"#9aa1b5":"#5a6070",width:k<2?2:4},hoverinfo:"skip"}));
+  const ink=getComputedStyle(document.body).color,ax=s=>({title:{text:s},color:ink,showbackground:false,gridcolor:"rgba(128,128,128,.2)"});
+  const gd=document.getElementById("p3d"),cam=gd._fullLayout?.scene?.camera||{eye:{x:1.5,y:-1.4,z:.6}};
+  Plotly.react(gd,tr,{showlegend:false,margin:{l:0,r:0,t:0,b:0},paper_bgcolor:"rgba(0,0,0,0)",font:{family:"Inter",color:ink,size:12},scene:{xaxis:ax("x [mm]"),yaxis:ax("y [mm]"),zaxis:ax("z [mm]"),aspectmode:"data",camera:cam}},{displaylogo:false,responsive:true});
+}
+
+function svgAxes(W,H,m,xl,yl,xt,yt,X,Y){let s="";
+  yt.forEach(v=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  xt.forEach(v=>s+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`);
+  return s+`<text x="${(m.l+W-m.r)/2}" y="${H-2}" text-anchor="middle">${xl}</text><text transform="rotate(-90)" x="${-(H-m.b+m.t)/2}" y="12" text-anchor="middle">${yl}</text>`}
+function drawRad(){
+  const box=document.getElementById("rad");if(!M)return;
+  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:12,t:10,b:34};
+  const X=v=>m.l+v*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);
+  let s=svgAxes(W,H,m,"radialer Abstand der zentralsten Blase / R",`CC (${S.snr} dB)`,[0,.25,.5,.75,1],[0,.25,.5,.75,1],X,Y);
+  const rr=M.samples.r_min_rel;
+  M.methods.forEach(mm=>{const cc=M.metrics[mm.id][S.snr]?.cc;if(!cc)return;const n=S.set==="sub"&&M.gn_n?M.gn_n:cc.length;
+    // binned means as a line, points faint
+    for(let i=0;i<n;i++)if(cc[i]!=null)s+=`<circle cx="${X(rr[i])}" cy="${Y(Math.max(0,cc[i]))}" r="2.6" fill="${COL(mm.id)}" opacity=".35"/>`;
+    const bins=[0,.2,.4,.6,.8,1.01],pts=[];
+    for(let b=0;b<5;b++){const v=[];for(let i=0;i<n;i++)if(cc[i]!=null&&rr[i]>=bins[b]&&rr[i]<bins[b+1])v.push(cc[i]);if(v.length>=3)pts.push([(bins[b]+Math.min(1,bins[b+1]))/2,mean(v)])}
+    if(pts.length>1)s+=`<polyline fill="none" stroke="${COL(mm.id)}" stroke-width="2.5" points="${pts.map(p=>X(p[0])+","+Y(Math.max(0,p[1]))).join(" ")}"/>`;
+  });
+  box.innerHTML=`<svg>${s}</svg>`;
+}
+function drawTrain(){
+  const box=document.getElementById("trn");if(!M)return;
+  const T=M.training,ids=Object.keys(T);
+  if(!ids.length){box.innerHTML=`<p class="sub">Keine Trainingsprotokolle gefunden.</p>`;return}
+  const W=box.clientWidth,H=box.clientHeight,m={l:44,r:110,t:10,b:34};
+  const ne=Math.max(...ids.map(k=>T[k].length));
+  const X=e=>m.l+(e-1)/Math.max(1,ne-1)*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);
+  const xt=[1,...[5,10,15,20,25,30,35,40,50,60].filter(v=>v<ne),ne];
+  let s=svgAxes(W,H,m,"Epoche","Val.-CC",xt,[0,.25,.5,.75,1],X,Y);
+  ids.forEach(k=>{const a=T[k],last=a[a.length-1];const lab=M.methods.find(x=>x.id===k)?.label||k;
+    s+=`<polyline fill="none" stroke="${COL(k)}" stroke-width="2.2" points="${a.map(p=>X(p.e)+","+Y(p.cc)).join(" ")}"/><text x="${X(last.e)+6}" y="${Y(last.cc)+4}" style="fill:${COL(k)}">${lab} ${last.cc.toFixed(2)}</text>`});
+  box.innerHTML=`<svg>${s}</svg>`;
+}
+}
+</script>

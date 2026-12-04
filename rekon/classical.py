@@ -80,6 +80,71 @@ class Classical:
                            bounds=(1e-3 * self.sw, self.sw), verbose=False)
         return res.dsigma / self.sw
 
+    # ---------------------------------------------------------------- subsets of electrodes (measured data)
+    def operator(self, used):
+        """P (n_used x n_data): selects the used entries of the masked data vector and re-references every channel
+        to the mean over its used electrodes (experiment.reref). y = P @ vec(dv_full)."""
+        idx = -np.ones(self.mask.shape, int)
+        idx[self.mask] = np.arange(self.mask.sum())
+        rows = []
+        for k in range(used.shape[0]):
+            m = np.where(used[k])[0]
+            if len(m) == 0:
+                continue
+            blk = np.eye(len(m)) - 1.0 / len(m)
+            for r, mm in enumerate(m):
+                rows.append((idx[k, m], blk[r]))
+        P = np.zeros((len(rows), self.mask.sum()), np.float32)
+        for i, (cols, w) in enumerate(rows):
+            P[i, cols] = w
+        return P
+
+    def one_step_masked(self, y, used, lam):
+        """y (..., n_used) = data on the used entries (re-referenced) -> ds/sigma_w per parameter."""
+        key = (used.tobytes(), lam)
+        if key not in self._lin:
+            Jp = self.operator(used) @ self.J
+            H = Jp.T @ Jp
+            R = prior(self.prior_kind, H, self.grid)
+            self._lin[key] = cho_solve(cho_factor(H + lam * R), Jp.T).astype(np.float32)
+        return (y @ self._lin[key].T) / self.sw
+
+    def gauss_newton_masked(self, y, used, lam, n_iter=4):
+        """Regularised GN on the used entries, sigma in [1e-3, 1] sigma_w; y = P (V - V_water)."""
+        assert self.model is not None
+        P = self.operator(used).astype(float)
+        V0, J0 = self.model.reference()
+        Jp = P @ J0
+        R = prior(self.prior_kind, Jp.T @ Jp, self.grid)
+        s_bg = np.full(self.grid.n, self.sw)
+        lo, hi = 1e-3 * self.sw, self.sw
+
+        def obj(V, s):
+            r = y - P @ (V - V0)
+            d = s - s_bg
+            return r @ r + lam * d @ R @ d
+
+        s, V, J = s_bg.copy(), V0, Jp
+        f = obj(V, s)
+        for it in range(n_iter):
+            g = J.T @ (y - P @ (V - V0)) - lam * R @ (s - s_bg)
+            step = np.linalg.solve(J.T @ J + lam * R, g)
+            alpha = 1.0
+            while alpha > 1e-3:
+                s_new = np.clip(s + alpha * step, lo, hi)
+                V_new, _ = self.model.forward(s_new, jac=False)
+                f_new = obj(V_new, s_new)
+                if f_new < f:
+                    break
+                alpha *= 0.5
+            else:
+                break
+            s, f = s_new, f_new
+            if it < n_iter - 1:
+                V, Jf = self.model.forward(s)
+                J = P @ Jf
+        return (s - self.sw) / self.sw
+
     # ---------------------------------------------------------------- output
     def to_voxels(self, p):
         """Parameter field (..., n_param) -> voxel field (..., nz, ny, nx); outside ROI / pipe = 0."""

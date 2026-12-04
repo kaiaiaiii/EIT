@@ -12,7 +12,7 @@ To train the NN and verify the simulations we gonna build, we need enough classi
 
 ### Experimental setup
 
-For this an experimental setup was build by my predecessor. With the help of it, the FEM Simulation can be verified
+For this an experimental setup was build by my predecessor. With the help of it, the FEM Simulation can be verified. 
 
 
 ### Simulation 
